@@ -38,6 +38,8 @@ export default function Cases() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   async function load() {
     setError("");
@@ -88,6 +90,11 @@ export default function Cases() {
   useEffect(() => { load(); }, []);
 
   const count = (status: string) => rows.filter((row) => row.status === status).length;
+  const filteredRows = rows.filter((row) => {
+    const matchesSearch = String(row.id).includes(search.trim().replace(/^#/, ""));
+    const matchesStatus = statusFilter === "all" || row.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   return (
     <>
@@ -119,9 +126,21 @@ export default function Cases() {
       <div className="case-layout">
         <section className="panel">
           <h2>Cases</h2>
+          <div className="case-filters">
+            <label className="case-search-label" htmlFor="case-search">Search by case ID</label>
+            <input id="case-search" type="search" placeholder="e.g. 104 or #104" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <label className="case-search-label" htmlFor="case-status">Filter by status</label>
+            <select id="case-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <option value="all">All statuses</option>
+              <option value="under_review">Under review</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
           {loading ? <div className="empty-state">Loading cases…</div> :
             rows.length === 0 ? <div className="empty-state">No cases yet. <Link href="/">Analyze a message or URL</Link> to create a report.</div> :
-            rows.map((row) => (
+            filteredRows.length === 0 ? <div className="empty-state">No cases match your search and status filter. <button onClick={() => { setSearch(""); setStatusFilter("all"); }}>Clear filters</button></div> :
+            filteredRows.map((row) => (
               <button
                 key={row.id}
                 className={"case-item " + (detail?.id === row.id ? "selected" : "")}
