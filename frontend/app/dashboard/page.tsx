@@ -70,7 +70,7 @@ export default function Dashboard() {
                 <tbody>
                   {cases.slice(0, 6).map((item) => (
                     <tr key={item.id}>
-                      <td><Link href="/cases">#{item.id}</Link></td>
+                      <td><Link href={"/cases?id=" + item.id} aria-label={"Open case " + item.id}>#{item.id}</Link></td>
                       <td>{item.reports}</td>
                       <td>{Math.round(item.max_score * 100)}/100</td>
                       <td><span className="status-pill">{item.status.replace("_", " ")}</span></td>
