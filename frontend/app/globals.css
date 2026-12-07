@@ -55,3 +55,12 @@
 .analyzer-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .page-content .secondary-button{background:transparent;border:1px solid var(--line);color:#b9cadd}
 .page-content .secondary-button:hover:not(:disabled){border-color:var(--cyan);color:#fff}
+
+.metric-card-help{font-size:12px;line-height:1.5;color:var(--muted);margin:9px 0 0}
+.metric-guide{margin:4px 0 16px}
+.metric-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.metric-guide-grid>div{background:#0a192a;border:1px solid var(--line);border-radius:10px;padding:14px}
+.metric-guide-grid strong{color:var(--cyan);font-size:13px}
+.metric-guide-grid p{font-size:13px;margin:6px 0 0}
+.metric-caveat{font-size:12px;margin:16px 0 0}
+@media(max-width:600px){.metric-guide-grid{grid-template-columns:1fr}}
