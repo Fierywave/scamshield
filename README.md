@@ -58,5 +58,3 @@ Deployed on an AWS t3.small (2 GB RAM): the same 5,763 simulated transactions re
 - Personal-data masking covers phone and long account numbers only, not names or addresses.
 - No login rate limiting; `/reports` is open and unthrottled.
 - Message training data is small and partly self-labeled.
-
-

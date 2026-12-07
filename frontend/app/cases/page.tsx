@@ -1,155 +1,219 @@
-﻿"use client";
+"use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-
-type CaseRow = { id: number; status: string; reports: number; max_score: number };
-type Detail = {
-  id: number;
-  status: string;
-  reports: { id: number; text: string; verdict: string; score: number; reasons: string[] }[];
-  shared_evidence: { kind: string; value: string; reports: number }[];
-};
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-async function authFetch(url: string, init: RequestInit = {}) {
-  const token = localStorage.getItem("token");
-  if (!token) {
-    window.location.href = "/login";
-    throw new Error("not logged in");
-  }
-  const res = await fetch(url, {
-    ...init,
-    headers: { ...(init.headers || {}), Authorization: "Bearer " + token },
-  });
-  if (res.status === 401) {
-    localStorage.removeItem("token");
-    window.location.href = "/login";
-    throw new Error("session expired");
-  }
-  return res;
-}
-const STATUS_COLORS: Record<string, string> = {
-  under_review: "#ef6c00",
-  confirmed: "#c62828",
-  rejected: "#2e7d32",
+type CaseRow = { id: number; status: string; reports: number; max_score: number | null; created_at?: string };
+type CaseDetail = {
+  id: number;
+  status: string;
+  created_at?: string;
+  shared_evidence: { kind: string; value: string; reports: number }[];
+  reports: { id: number; verdict: string; score: number; text: string; reasons: string[]; created_at?: string }[];
 };
 
-export default function Cases() {
-  const [cases, setCases] = useState<CaseRow[]>([]);
-  const [detail, setDetail] = useState<Detail | null>(null);
-  const [error, setError] = useState("");
-
-  async function loadCases() {
+async function request(path: string, init: RequestInit = {}) {
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", "Bearer " + localStorage.getItem("token"));
+  const response = await fetch(API + path, { ...init, headers });
+  if (response.status === 401) {
+    localStorage.removeItem("token");
+    window.location.assign("/login");
+    throw new Error("Your session expired. Please sign in again.");
+  }
+  if (!response.ok) {
+    let message = "Request failed (" + response.status + ")";
     try {
-      const res = await authFetch(API + "/cases");
-      const data = await res.json();
-      if (!res.ok || !Array.isArray(data)) throw new Error("bad response");
-      setCases(data);
-      setError("");
-    } catch {
-      setError("Could not reach the API. Is Docker running?");
+      const body = await response.json();
+      if (body.detail) message = body.detail;
+    } catch {}
+    throw new Error(message);
+  }
+  return response;
+}
+
+function statusClass(status: string) {
+  if (status === "confirmed") return "case-status-confirmed";
+  if (status === "rejected") return "case-status-rejected";
+  return "case-status-review";
+}
+
+function formatDate(value?: string) {
+  if (!value) return "Date unavailable";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+}
+
+export default function Cases() {
+  const [rows, setRows] = useState<CaseRow[]>([]);
+  const [detail, setDetail] = useState<CaseDetail | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+
+  async function load() {
+    setError("");
+    try {
+      const response = await request("/cases");
+      const caseRows: CaseRow[] = await response.json();
+      setRows(caseRows);
+      const requestedId = Number(new URLSearchParams(window.location.search).get("id"));
+      if (Number.isInteger(requestedId) && requestedId > 0 && caseRows.some((row) => row.id === requestedId)) {
+        await openCase(requestedId);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load cases");
+    } finally {
+      setLoading(false);
     }
   }
 
-  async function open(id: number) {
-    const res = await authFetch(API + "/cases/" + id);
-    setDetail(await res.json());
+  async function openCase(id: number) {
+    setError("");
+    try {
+      const response = await request("/cases/" + id);
+      setDetail(await response.json());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load case");
+    }
   }
 
-  async function setStatus(id: number, status: string) {
-    await authFetch(API + "/cases/" + id, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    await loadCases();
-    await open(id);
+  async function changeStatus(status: string) {
+    if (!detail || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      await request("/cases/" + detail.id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const response = await request("/cases");
+      const updatedRows: CaseRow[] = await response.json();
+      setRows(updatedRows);
+      await openCase(detail.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update case");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  useEffect(() => {
-    loadCases();
-  }, []);
+  useEffect(() => { load(); }, []);
 
-  const count = (s: string) => cases.filter((c) => c.status === s).length;
+  const count = (status: string) => rows.filter((row) => row.status === status).length;
+  const filteredRows = rows.filter((row) => {
+    const matchesSearch = String(row.id).includes(search.trim().replace(/^#/, ""));
+    const matchesStatus = statusFilter === "all" || row.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   return (
-    <main style={{ maxWidth: 1000, margin: "30px auto", padding: 16, fontFamily: "sans-serif", background: "#fff", color: "#111", minHeight: "100vh" }}>
-      <h1>Analyst Dashboard</h1>
-      <p>
-        Cases: {cases.length} | Under review: {count("under_review")} | Confirmed: {count("confirmed")} | Rejected: {count("rejected")}
-      </p>
-      {error && <p style={{ color: "#c62828" }}>{error}</p>}
-
-      <div style={{ display: "flex", gap: 20, alignItems: "flex-start" }}>
-        <div style={{ flex: 1 }}>
-          <h3>Cases</h3>
-          {cases.length === 0 && <p>No cases yet.</p>}
-          {cases.map((c) => (
-            <div
-              key={c.id}
-              onClick={() => open(c.id)}
-              style={{ border: "1px solid #ccc", borderRadius: 6, padding: 10, marginBottom: 8, cursor: "pointer", background: detail?.id === c.id ? "#f0f4ff" : "#fff" }}
-            >
-              <strong>Case #{c.id}</strong>{" "}
-              <span style={{ color: STATUS_COLORS[c.status] }}>{c.status.replace("_", " ")}</span>
-              <div style={{ fontSize: 13 }}>
-                {c.reports} report(s), top risk {Math.round(c.max_score * 100)}/100
-              </div>
-            </div>
-          ))}
+    <>
+      <div className="page-heading">
+        <div>
+          <div className="nav-label">INVESTIGATIONS / CASES</div>
+          <h1>Case management</h1>
+          <p className="page-subtitle">Review linked reports, inspect evidence, and record analyst decisions.</p>
         </div>
-
-        <div style={{ flex: 2 }}>
-          {!detail && <p>Select a case to see its evidence.</p>}
-          {detail && (
-            <>
-              <h3>Case #{detail.id}</h3>
-              <div style={{ marginBottom: 10 }}>
-                {["under_review", "confirmed", "rejected"].map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setStatus(detail.id, s)}
-                    disabled={detail.status === s}
-                    style={{ marginRight: 8, padding: "6px 12px", cursor: "pointer" }}
-                  >
-                    {s.replace("_", " ")}
-                  </button>
-                ))}
-              </div>
-
-              <strong>Shared evidence</strong>
-              {detail.shared_evidence.length === 0 ? (
-                <p>None shared between reports.</p>
-              ) : (
-                <ul>
-                  {detail.shared_evidence.map((e) => (
-                    <li key={e.kind + e.value}>
-                      {e.kind}: {e.value} (in {e.reports} reports)
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <strong>Reports</strong>
-              {detail.reports.map((r) => (
-                <div key={r.id} style={{ border: "1px solid #ddd", borderRadius: 6, padding: 10, margin: "8px 0" }}>
-                  <div style={{ fontSize: 13 }}>
-                    Report #{r.id} | {r.verdict} | risk {Math.round(r.score * 100)}/100
-                  </div>
-                  <div style={{ margin: "6px 0" }}>{r.text}</div>
-                  <ul style={{ fontSize: 13, margin: 0 }}>
-                    {r.reasons.map((x) => <li key={x}>{x}</li>)}
-                  </ul>
-                </div>
-              ))}
-            </>
-          )}
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link href="/dashboard">← Dashboard</Link>
+          <Link href="/">Open analyzer →</Link>
         </div>
       </div>
-    </main>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      <div className="stats-grid">
+        {[
+          ["Total cases", rows.length, "case-status-total"],
+          ["Under review", count("under_review"), "case-stat-review"],
+          ["Confirmed", count("confirmed"), "case-stat-confirmed"],
+          ["Rejected", count("rejected"), "case-stat-rejected"],
+        ].map(([label, value, className]) => (
+          <div className="card case-stat-card" key={String(label)}>
+            <div className="stat-label">{label}</div>
+            <div className={"stat-value " + className}>{value}</div>
+          </div>
+        ))}
+      </div>
+      <div className="case-layout">
+        <section className="panel">
+          <h2>Cases <span className="case-list-count">{filteredRows.length}</span></h2>
+          <div className="case-filters">
+            <label className="case-search-label" htmlFor="case-search">Search by case ID</label>
+            <input id="case-search" type="search" placeholder="e.g. 104 or #104" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <label className="case-search-label" htmlFor="case-status">Filter by status</label>
+            <select id="case-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <option value="all">All statuses</option>
+              <option value="under_review">Under review</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          {loading ? <div className="empty-state">Loading cases…</div> :
+            rows.length === 0 ? <div className="empty-state">No cases yet. <Link href="/">Analyze a message or URL</Link> to create a report.</div> :
+            filteredRows.length === 0 ? <div className="empty-state">No cases match your search and status filter. <button onClick={() => { setSearch(""); setStatusFilter("all"); }}>Clear filters</button></div> :
+            filteredRows.map((row) => {
+              const score = Number(row.max_score);
+              return (
+                <button
+                  key={row.id}
+                  className={"case-item " + (detail?.id === row.id ? "selected" : "")}
+                  onClick={() => openCase(row.id)}
+                  style={{ width: "100%", textAlign: "left" }}
+                  aria-pressed={detail?.id === row.id}
+                >
+                  <div className="case-item-heading"><strong>Case #{row.id}</strong><span className={"case-status-tag " + statusClass(row.status)}>{row.status.replaceAll("_", " ")}</span></div>
+                  <p>{row.reports} linked report(s) · {Number.isFinite(score) ? "Risk " + Math.round(score * 100) + "/100" : "Risk unavailable"}</p>
+                  <span className="case-item-date">{formatDate(row.created_at)}</span>
+                </button>
+              );
+            })
+          }
+        </section>
+        <section className="panel case-detail-panel">
+          {!detail ? (
+            <div className="empty-state">Select a case to inspect its evidence and reports.</div>
+          ) : (
+            <>
+              <div className="page-heading">
+                <div><div className="nav-label">CASE DETAILS</div><h2>Case #{detail.id}</h2><p className="page-subtitle">Created {formatDate(detail.created_at)}</p></div>
+                <span className={"case-status-tag " + statusClass(detail.status)}>{detail.status.replaceAll("_", " ")}</span>
+              </div>
+              <div className="case-decision-panel">
+                <div><strong>Analyst decision</strong><p>Update the investigation status when your review is complete.</p></div>
+                <div className="case-decision-actions">
+                  {["under_review", "confirmed", "rejected"].map((status) => (
+                    <button className={detail.status === status ? "case-decision-active" : "case-decision-button"} key={status} onClick={() => changeStatus(status)} disabled={saving || detail.status === status}>
+                      {saving && detail.status !== status ? "Saving…" : status.replaceAll("_", " ")}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="case-evidence-section">
+                <h3>Shared evidence <span className="case-list-count">{detail.shared_evidence.length}</span></h3>
+                {!detail.shared_evidence.length ? <p className="muted">No shared evidence between reports.</p> :
+                  <div className="evidence-list">{detail.shared_evidence.map((item) => <div className="evidence-item" key={item.kind + item.value}><span className="evidence-kind">{item.kind}</span><strong>{item.value}</strong><small>Appears in {item.reports} reports</small></div>)}</div>
+                }
+              </div>
+              <div className="case-evidence-section">
+                <h3>Linked reports <span className="case-list-count">{detail.reports.length}</span></h3>
+                {detail.reports.map((report) => (
+                  <div className="report-card case-report-card" key={report.id}>
+                    <div className="case-report-heading"><strong>Report #{report.id}</strong><span className={"case-verdict-tag " + (report.verdict === "scam" ? "case-verdict-scam" : report.verdict === "suspicious" ? "case-verdict-suspicious" : "case-verdict-safe")}>{report.verdict}</span><span className="case-report-score">Risk {Math.round(Number(report.score) * 100)}/100</span></div>
+                    <p className="case-report-date">{formatDate(report.created_at)}</p>
+                    <p className="case-report-text">{report.text}</p>
+                    {report.reasons?.length > 0 && <ul>{report.reasons.map((reason, index) => <li key={report.id + "-" + index}>{reason}</li>)}</ul>}
+                  </div>
+                ))}
+              </div>
+              <div style={{ marginTop: 18 }}><Link href="/">Analyze another message →</Link></div>
+            </>
+          )}
+        </section>
+      </div>
+    </>
   );
 }
-
-
-
-

@@ -1,134 +1,125 @@
-﻿"use client";
+"use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-type Metrics = {
-  transactions: {
-    total: number; flagged: number; fraud: number; tp: number; fp: number; fn: number;
-    precision: number | null; recall: number | null; false_positive_rate: number | null;
-    p50_ms: number | null; p99_ms: number | null;
-  };
-  by_pattern: { pattern: string; fraud: number; caught: number; recall: number | null }[];
-  reports: Record<string, number>;
-  cases: Record<string, number>;
-};
-
-type Flagged = {
-  id: number; user_id: number; amount: number; pattern: string; is_fraud: number;
-  ml_prob: number; rule_hit: number; reasons: string;
-};
-
-async function authFetch(url: string) {
-  const token = localStorage.getItem("token");
-  if (!token) {
-    window.location.href = "/login";
-    throw new Error("not logged in");
-  }
-  const res = await fetch(url, { headers: { Authorization: "Bearer " + token } });
-  if (res.status === 401) {
-    localStorage.removeItem("token");
-    window.location.href = "/login";
-    throw new Error("session expired");
-  }
-  return res;
-}
-
-const pct = (x: number | null) => (x === null ? "n/a" : (x * 100).toFixed(1) + "%");
-const ms = (x: number | null) => (x === null ? "n/a" : x.toFixed(1) + " ms");
-
-function Card({ label, value }: { label: string; value: string }) {
-  return (
-    <div style={{ border: "1px solid #ccc", borderRadius: 8, padding: 12, minWidth: 140 }}>
-      <div style={{ fontSize: 13, color: "#555" }}>{label}</div>
-      <div style={{ fontSize: 24, fontWeight: 600 }}>{value}</div>
-    </div>
-  );
-}
-
-export default function MetricsPage() {
-  const [m, setM] = useState<Metrics | null>(null);
-  const [flagged, setFlagged] = useState<Flagged[]>([]);
+export default function Metrics() {
+  const [data, setData] = useState<any>(null);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const a = await authFetch(API + "/metrics");
-        const b = await authFetch(API + "/transactions/flagged");
-        if (!a.ok || !b.ok) throw new Error("bad response");
-        setM(await a.json());
-        setFlagged(await b.json());
-      } catch {
-        setError("Could not load metrics. Is Docker running?");
-      }
-    })();
+    fetch(API + "/metrics", {
+      headers: { Authorization: "Bearer " + localStorage.getItem("token") },
+    })
+      .then((response) => {
+        if (response.status === 401) {
+          localStorage.removeItem("token");
+          window.location.assign("/login");
+          throw new Error("Your session expired. Please sign in again.");
+        }
+        if (!response.ok) throw new Error("Metrics unavailable (" + response.status + ")");
+        return response.json();
+      })
+      .then(setData)
+      .catch((err) => setError(err instanceof Error ? err.message : "Could not load metrics"))
+      .finally(() => setLoading(false));
   }, []);
 
-  const th = { textAlign: "left" as const, padding: 6, borderBottom: "1px solid #ccc" };
-  const td = { padding: 6, borderBottom: "1px solid #eee", fontSize: 14 };
+  const pct = (value: any) => value == null || !Number.isFinite(Number(value)) ? "n/a" : (Number(value) * 100).toFixed(1) + "%";
+  const barWidth = (value: any) => value == null || !Number.isFinite(Number(value)) ? "0%" : Math.max(0, Math.min(100, Number(value) * 100)) + "%";
+  const patterns = data?.by_pattern ?? [];
+  const maxFraud = Math.max(1, ...patterns.map((item: any) => Number(item.fraud) || 0));
+  const reportTotal = Object.values(data?.reports ?? {}).reduce((sum: number, value: any) => sum + Number(value || 0), 0);
+  const caseTotal = Object.values(data?.cases ?? {}).reduce((sum: number, value: any) => sum + Number(value || 0), 0);
 
   return (
-    <main style={{ maxWidth: 1000, margin: "30px auto", padding: 16, fontFamily: "sans-serif", background: "#fff", color: "#111", minHeight: "100vh" }}>
-      <h1>Model Metrics</h1>
-      <a href="/cases">Back to cases</a>
-      {error && <p style={{ color: "#c62828" }}>{error}</p>}
-
-      {m && (
-        <>
-          <p style={{ fontSize: 13, color: "#555" }}>
-            Transaction results come from a simulated stream, not real bank data. Fraud labels are known only because we generated them.
-          </p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "16px 0" }}>
-            <Card label="Transactions scored" value={String(m.transactions.total)} />
-            <Card label="Precision" value={pct(m.transactions.precision)} />
-            <Card label="Recall" value={pct(m.transactions.recall)} />
-            <Card label="False-positive rate" value={pct(m.transactions.false_positive_rate)} />
-            <Card label="Latency p50" value={ms(m.transactions.p50_ms)} />
-            <Card label="Latency p99" value={ms(m.transactions.p99_ms)} />
+    <>
+      <div className="page-heading">
+        <div>
+          <div className="nav-label">INTELLIGENCE / PERFORMANCE</div>
+          <h1>Model metrics</h1>
+          <p className="page-subtitle">Monitor transaction scoring quality and report outcomes.</p>
+        </div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link href="/dashboard">← Dashboard</Link>
+          <Link href="/transactions">Flagged transactions →</Link>
+        </div>
+      </div>
+      <p className="muted">Transaction metrics are based on simulated stream events, not live bank data.</p>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      {loading ? <section className="panel"><div className="empty-state">Loading metrics…</div></section> :
+        data && <>
+          <div className="stats-grid">
+            {[
+              ["Scored", data.transactions.total, "Total simulated transactions evaluated by the risk engine."],
+              ["Flagged", data.transactions.flagged, "Transactions marked as risky by the model or rules."],
+              ["Precision", pct(data.transactions.precision), "Of all flagged transactions, the share that were actually fraud."],
+              ["Recall", pct(data.transactions.recall), "Of all actual fraud events, the share the system detected."],
+              ["False-positive rate", pct(data.transactions.false_positive_rate), "Of legitimate transactions, the share incorrectly flagged."],
+              ["p99 latency", data.transactions.p99_ms == null ? "n/a" : Number(data.transactions.p99_ms).toFixed(1) + " ms", "99% of scoring requests completed within this time."],
+            ].map(([label, value, help]) => (
+              <div className="card" key={String(label)}>
+                <div className="stat-label">{label}</div>
+                <div className="stat-value">{value}</div>
+                <p className="metric-card-help">{help}</p>
+              </div>
+            ))}
           </div>
-
-          <h3>Recall by fraud pattern</h3>
-          <table style={{ borderCollapse: "collapse", width: "100%" }}>
-            <thead><tr><th style={th}>Pattern</th><th style={th}>Fraud</th><th style={th}>Caught</th><th style={th}>Recall</th></tr></thead>
-            <tbody>
-              {m.by_pattern.map((p) => (
-                <tr key={p.pattern}>
-                  <td style={td}>{p.pattern}</td><td style={td}>{p.fraud}</td>
-                  <td style={td}>{p.caught}</td><td style={td}>{pct(p.recall)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <h3>Reports and cases</h3>
-          <p>
-            Reports: {Object.entries(m.reports).map(([k, v]) => `${k} ${v}`).join(" | ") || "none"}
-            <br />
-            Cases: {Object.entries(m.cases).map(([k, v]) => `${k.replace("_", " ")} ${v}`).join(" | ") || "none"}
-          </p>
-
-          <h3>Latest flagged transactions</h3>
-          <table style={{ borderCollapse: "collapse", width: "100%" }}>
-            <thead>
-              <tr><th style={th}>User</th><th style={th}>Amount</th><th style={th}>Model prob</th><th style={th}>Why flagged</th><th style={th}>Actually fraud</th></tr>
-            </thead>
-            <tbody>
-              {flagged.map((f) => (
-                <tr key={f.id}>
-                  <td style={td}>{f.user_id}</td>
-                  <td style={td}>Rs {Math.round(f.amount)}</td>
-                  <td style={td}>{f.ml_prob.toFixed(2)}</td>
-                  <td style={td}>{f.reasons}</td>
-                  <td style={td}>{f.is_fraud ? "yes (" + f.pattern + ")" : "no"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <section className="panel metric-performance">
+            <div className="metric-section-heading"><div><h2>Detection quality</h2><p className="muted">A visual comparison of the key classification rates.</p></div></div>
+            {[
+              { label: "Precision", value: data.transactions.precision, detail: "How many flagged transactions were actually fraud." },
+              { label: "Recall", value: data.transactions.recall, detail: "How much of the actual fraud was detected." },
+              { label: "False-positive rate", value: data.transactions.false_positive_rate, detail: "How often legitimate transactions were incorrectly flagged." },
+            ].map((metric) => (
+              <div className="metric-bar-row" key={metric.label}>
+                <div className="metric-bar-copy"><strong>{metric.label}</strong><span>{pct(metric.value)}</span></div>
+                <div className="metric-bar-track"><div className={"metric-bar-fill " + (metric.label === "False-positive rate" ? "metric-bar-warning" : "")} style={{ width: barWidth(metric.value) }} /></div>
+                <p>{metric.detail}</p>
+              </div>
+            ))}
+          </section>
+          <section className="panel metric-guide">
+            <h2>How to interpret the metrics</h2>
+            <div className="metric-guide-grid">
+              <div><strong>Precision</strong><p>Higher precision means fewer legitimate transactions are incorrectly flagged among the alerts.</p></div>
+              <div><strong>Recall</strong><p>Higher recall means fewer actual fraud events are missed.</p></div>
+              <div><strong>False-positive rate</strong><p>Lower is better. It measures how often legitimate transactions are incorrectly flagged.</p></div>
+              <div><strong>p99 latency</strong><p>The 99th-percentile response time: 99 out of 100 scoring requests were no slower than this value.</p></div>
+            </div>
+            <p className="muted metric-caveat">These metrics depend on the available labeled simulated events. Treat them as project evaluation data, not evidence of real-world banking performance.</p>
+          </section>
+          <section className="panel metric-pattern-panel">
+            <div className="metric-section-heading"><div><h2>Fraud pattern performance</h2><p className="muted">Detected events compared with all labeled fraud events in each pattern.</p></div></div>
+            {!patterns.length ? <div className="empty-state">No labeled fraud events to evaluate yet.</div> :
+              <div className="pattern-chart">
+                {patterns.map((pattern: any) => (
+                  <div className="pattern-row" key={pattern.pattern}>
+                    <div className="pattern-row-heading"><strong>{String(pattern.pattern).replaceAll("_", " ")}</strong><span>{pattern.caught} / {pattern.fraud} caught · {pct(pattern.recall)} recall</span></div>
+                    <div className="pattern-bar-track"><div className="pattern-bar-fill" style={{ width: Math.max(0, Math.min(100, (Number(pattern.fraud) / maxFraud) * 100)) + "%" }}><span className="pattern-caught-fill" style={{ width: barWidth(pattern.recall) }} /></div></div>
+                  </div>
+                ))}
+                <p className="metric-chart-note">Full bar length represents fraud-event volume relative to the largest pattern; the brighter segment represents the events caught.</p>
+              </div>
+            }
+            {patterns.length > 0 && <div className="transaction-table-wrap"><table><thead><tr><th>Pattern</th><th>Fraud events</th><th>Caught</th><th>Recall</th></tr></thead><tbody>{patterns.map((pattern: any) => <tr key={pattern.pattern}><td>{pattern.pattern}</td><td>{pattern.fraud}</td><td>{pattern.caught}</td><td>{pct(pattern.recall)}</td></tr>)}</tbody></table></div>}
+          </section>
+          <div className="metric-outcome-grid">
+            <section className="panel">
+              <div className="metric-section-heading"><div><h2>Report outcomes</h2><p className="muted">{reportTotal} reports in total</p></div></div>
+              {Object.entries(data.reports ?? {}).length === 0 ? <div className="empty-state">No report outcomes yet.</div> :
+                Object.entries(data.reports).map(([key, value]) => <div className="outcome-row" key={key}><span>{key}</span><strong>{String(value)}</strong></div>)}
+            </section>
+            <section className="panel">
+              <div className="metric-section-heading"><div><h2>Case statuses</h2><p className="muted">{caseTotal} cases in total</p></div></div>
+              {Object.entries(data.cases ?? {}).length === 0 ? <div className="empty-state">No cases yet.</div> :
+                Object.entries(data.cases).map(([key, value]) => <div className="outcome-row" key={key}><span>{key.replaceAll("_", " ")}</span><strong>{String(value)}</strong></div>)}
+            </section>
+          </div>
         </>
-      )}
-    </main>
+      }
+    </>
   );
 }
-
-
