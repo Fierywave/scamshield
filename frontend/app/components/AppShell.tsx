@@ -1,0 +1,55 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+
+const links = [
+  { href: "/cases", label: "Overview", icon: "◫" },
+  { href: "/", label: "Analyzer", icon: "⌕" },
+  { href: "/cases", label: "Cases", icon: "▤" },
+  { href: "/transactions", label: "Transactions", icon: "⇄" },
+  { href: "/metrics", label: "Metrics", icon: "▥" },
+  { href: "/audit", label: "Audit log", icon: "◷" },
+];
+
+export default function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const isLogin = pathname === "/login";
+  function logout() {
+    localStorage.removeItem("token");
+    router.push("/login");
+  }
+  if (isLogin) return <>{children}</>;
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <Link href="/cases" className="brand">
+          <span className="brand-mark">◇</span>
+          <span><strong>ScamShield</strong><small>Digital Fraud Protection</small></span>
+        </Link>
+        <div className="nav-label">WORKSPACE</div>
+        <nav className="side-nav">
+          {links.map((item, i) => (
+            <Link key={item.href + item.label} href={item.href}
+              className={((item.label === "Analyzer" && pathname === "/") ||
+                (item.label !== "Analyzer" && item.href === pathname) ||
+                (item.label === "Overview" && pathname === "/cases")) ? "nav-link active" : "nav-link"}>
+              <span className="nav-icon">{item.icon}</span>{item.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="sidebar-promo"><span className="promo-shield">◈</span><strong>Stay ahead of digital fraud</strong><small>Detect · Analyze · Prevent</small></div>
+          <button className="logout-button" onClick={logout}>↪ <span>Sign out</span></button>
+        </div>
+      </aside>
+      <section className="main-area">
+        <header className="topbar">
+          <div className="topbar-context"><span className="live-dot" /> Threat intelligence workspace</div>
+          <div className="topbar-user"><span className="avatar">A</span><span>Analyst</span><button className="logout-top" onClick={logout}>Sign out</button></div>
+        </header>
+        <main className="page-content">{children}</main>
+      </section>
+    </div>
+  );
+}
