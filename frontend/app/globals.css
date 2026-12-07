@@ -70,3 +70,30 @@
 .audit-filters input,.audit-filters select{width:100%;min-height:42px;background:#081729;color:var(--text);border:1px solid #29435f;border-radius:9px;padding:10px 12px}
 .audit-filters input:focus,.audit-filters select:focus{outline:2px solid #20e0d066;border-color:var(--cyan)}
 @media(max-width:620px){.audit-filters{grid-template-columns:1fr}}
+
+
+/* Flagged transaction risk presentation */
+.transaction-summary{display:grid;grid-template-columns:repeat(2,minmax(130px,190px)) minmax(220px,1fr);gap:12px;align-items:stretch;margin:18px 0 22px}
+.transaction-summary-card{display:grid;gap:7px;padding:15px 17px;border:1px solid var(--line);border-radius:12px;background:#0d2034}
+.transaction-summary-label{font-size:12px;color:var(--muted)}
+.transaction-summary-card strong{font-size:25px;color:var(--text)}
+.transaction-summary-card .risk-summary-value{color:#ff8796}
+.transaction-risk-note{align-self:center;margin:0;font-size:12px;color:var(--muted);line-height:1.55}
+.transaction-table-wrap{width:100%;overflow-x:auto}
+.transaction-table{min-width:1050px}
+.risk-badge,.fraud-label{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:700;white-space:nowrap}
+.risk-high{color:#ff9aa8;background:#542334;border:1px solid #87384d}
+.risk-medium{color:#ffd18a;background:#49351d;border:1px solid #80602e}
+.risk-low{color:#8ce8c6;background:#153c35;border:1px solid #286d5b}
+.probability-cell{display:grid;gap:6px;min-width:90px}
+.probability-cell strong{font-size:12px;color:#dceafa}
+.probability-track{height:5px;border-radius:99px;background:#20364d;overflow:hidden}
+.probability-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#20d6a0,#ffbd69,#ff647c)}
+.signal-yes{color:#ffbdc6;font-size:12px;font-weight:700}
+.signal-no{color:var(--muted);font-size:12px}
+.transaction-reasons{min-width:190px;max-width:330px;white-space:normal;font-size:12px;line-height:1.5;color:#c6d7e8}
+.transaction-reasons ul{margin:0;padding-left:17px}
+.transaction-reasons li{margin:3px 0}
+.fraud-yes{color:#ff9aa8;background:#542334}
+.fraud-no{color:#a9c4d9;background:#1a3045}
+@media(max-width:760px){.transaction-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.transaction-risk-note{grid-column:1/-1;padding:2px 3px}}
