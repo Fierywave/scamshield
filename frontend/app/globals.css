@@ -12,3 +12,33 @@
 .login-card label{display:block;color:#b7c9dc;font-size:13px;margin-top:12px}
 .login-card button{width:100%;margin-top:12px}
 @media(max-width:650px){.page-heading{align-items:flex-start;flex-direction:column}.page-content table{display:block;overflow-x:auto;white-space:nowrap}.topbar-user>span:not(.avatar){display:none}}
+
+
+/* Responsive navigation drawer */
+.mobile-menu-button{display:none;border:1px solid var(--line);background:#102239;color:var(--cyan);border-radius:9px;width:40px;height:40px;font-size:19px;align-items:center;justify-content:center}
+.sidebar-backdrop{display:none}
+@media(max-width:850px){
+  .sidebar{position:fixed;inset:0 auto 0 0;width:260px;min-height:100dvh;height:100dvh;z-index:21;transform:translateX(-105%);transition:transform .22s ease;box-shadow:18px 0 50px #0008;padding:22px 16px}
+  .sidebar.mobile-open{transform:translateX(0)}
+  .brand{justify-content:flex-start;padding:0 8px 28px}
+  .brand>span:last-child{display:block}
+  .nav-label{font-size:10px;margin:28px 12px 12px}
+  .nav-link,.nav-link:not(.active){font-size:14px;justify-content:flex-start;padding:0 13px}
+  .nav-icon{font-size:20px}
+  .sidebar-promo{display:grid}
+  .logout-button{text-align:left}
+  .logout-button span{display:inline}
+  .sidebar-backdrop{display:block;position:fixed;inset:0;background:#020914b8;border:0;border-radius:0;padding:0;z-index:20}
+  .mobile-menu-button{display:inline-flex;flex-shrink:0}
+  .topbar{justify-content:flex-start;gap:14px}
+  .topbar-user{margin-left:auto}
+}
+@media(max-width:520px){
+  .sidebar{width:min(280px,84vw)}
+  .topbar{height:62px;padding:0 12px}
+  .topbar-user{gap:8px}
+  .logout-top{margin-left:4px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar{transition:none}
+}
