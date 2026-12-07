@@ -124,3 +124,5 @@
 .outcome-row strong{color:var(--cyan);font-variant-numeric:tabular-nums}
 .transaction-table-wrap{width:100%;overflow-x:auto}
 @media(max-width:650px){.metric-outcome-grid{grid-template-columns:1fr}.pattern-row-heading{align-items:flex-start;flex-direction:column}.pattern-row-heading span{text-align:left}.metric-section-heading{flex-direction:column}}
+
+.pattern-bar-fill{position:relative;overflow:hidden}.pattern-caught-fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#20d6a0,#b2ffe4)}
