@@ -1,5 +1,68 @@
 "use client";
-import {useEffect,useState} from "react";
-const API=process.env.NEXT_PUBLIC_API_URL??"http://localhost:8000";
-async function get(p:string){const r=await fetch(API+p,{headers:{Authorization:"Bearer "+localStorage.getItem("token")}});if(r.status===401){localStorage.removeItem("token");location.href="/login";throw Error("Session expired")}if(!r.ok)throw Error("Dashboard data unavailable");return r.json()}
-export default function Dashboard(){const [m,S]=useState<any>(null),[cases,C]=useState<any[]>([]),[err,E]=useState("");useEffect(()=>{Promise.all([get("/metrics"),get("/cases")]).then(([a,b])=>{S(a);C(b)}).catch(e=>E(e.message))},[]);const n=(s:string)=>cases.filter(x=>x.status===s).length;return <><div className="page-heading"><div><div className="nav-label" style={{margin:"0 0 8px"}}>THREAT INTELLIGENCE / OVERVIEW</div><h1>Welcome back, Analyst</h1><p className="page-subtitle">Monitor threats, review cases, and protect users from digital fraud.</p></div><span className="status-pill">● Workspace</span></div>{err&&<p className="error-text">{err}</p>}<div className="stats-grid">{[["Total cases",cases.length],["Under review",n("under_review")],["Confirmed scams",n("confirmed")],["Flagged transactions",m?.transactions?.flagged??"—"]].map(([l,v])=><div className="card" key={String(l)}><div className="stat-label">{l}</div><div className="stat-value">{v}</div><span className="muted" style={{fontSize:12}}>Live from ScamShield data</span></div>)}</div><div className="case-layout"><section className="panel"><div className="page-heading"><div><h2>Recent cases</h2><p className="page-subtitle">Latest reports for analyst review</p></div><a href="/cases">View all →</a></div>{cases.length===0?<div className="empty-state">No cases recorded yet.</div>:<table><thead><tr><th>Case</th><th>Reports</th><th>Risk</th><th>Status</th></tr></thead><tbody>{cases.slice(0,6).map(c=><tr key={c.id}><td><a href="/cases">#{c.id}</a></td><td>{c.reports}</td><td>{Math.round(c.max_score*100)}/100</td><td><span className="status-pill">{c.status.replace("_"," ")}</span></td></tr>)}</tbody></table>}</section><section className="panel"><h2>Quick actions</h2><div className="form-grid"><a href="/">⌕ Analyze a message or URL →</a><a href="/cases">▤ Review cases →</a><a href="/metrics">▥ View model metrics →</a><a href="/audit">◷ Review audit activity →</a></div><h3>Data note</h3><p className="muted" style={{fontSize:12}}>Transaction scoring currently uses simulated events, not live bank data.</p></section></div></>}
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+async function get(path: string) {
+  const response = await fetch(API + path, {
+    headers: { Authorization: "Bearer " + localStorage.getItem("token") },
+  });
+  if (response.status === 401) {
+    localStorage.removeItem("token");
+    window.location.assign("/login");
+    throw new Error("Session expired");
+  }
+  if (!response.ok) throw new Error("Dashboard data unavailable");
+  return response.json();
+}
+
+export default function Dashboard() {
+  const [metrics, setMetrics] = useState<any>(null);
+  const [cases, setCases] = useState<any[]>([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    Promise.all([get("/metrics"), get("/cases")])
+      .then(([metricData, caseData]) => { setMetrics(metricData); setCases(caseData); })
+      .catch((err) => setError(err.message));
+  }, []);
+
+  const count = (status: string) => cases.filter((item) => item.status === status).length;
+
+  return (
+    <>
+      <div className="page-heading">
+        <div><div className="nav-label" style={{ margin: "0 0 8px" }}>THREAT INTELLIGENCE / OVERVIEW</div><h1>Welcome back, Analyst</h1><p className="page-subtitle">Monitor threats, review cases, and protect users from digital fraud.</p></div>
+        <span className="status-pill">● Workspace</span>
+      </div>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      <div className="stats-grid">
+        {[["Total cases", cases.length], ["Under review", count("under_review")], ["Confirmed scams", count("confirmed")], ["Flagged transactions", metrics?.transactions?.flagged ?? "—"]].map(([label, value]) => (
+          <div className="card" key={String(label)}><div className="stat-label">{label}</div><div className="stat-value">{value}</div><span className="muted" style={{ fontSize: 12 }}>Live from ScamShield data</span></div>
+        ))}
+      </div>
+      <div className="case-layout">
+        <section className="panel">
+          <div className="page-heading"><div><h2>Recent cases</h2><p className="page-subtitle">Latest reports for analyst review</p></div><Link href="/cases">View all →</Link></div>
+          {cases.length === 0 ? <div className="empty-state">No cases recorded yet.</div> : (
+            <table><thead><tr><th>Case</th><th>Reports</th><th>Risk</th><th>Status</th></tr></thead><tbody>
+              {cases.slice(0, 6).map((item) => <tr key={item.id}><td><Link href="/cases">#{item.id}</Link></td><td>{item.reports}</td><td>{Math.round(item.max_score * 100)}/100</td><td><span className="status-pill">{item.status.replace("_", " ")}</span></td></tr>)}
+            </tbody></table>
+          )}
+        </section>
+        <section className="panel">
+          <h2>Quick actions</h2>
+          <div className="form-grid">
+            <Link href="/">⌕ Analyze a message or URL →</Link>
+            <Link href="/cases">▤ Review cases →</Link>
+            <Link href="/transactions">⇄ Review flagged transactions →</Link>
+            <Link href="/metrics">▥ View model metrics →</Link>
+            <Link href="/audit">◷ Review audit activity →</Link>
+          </div>
+          <h3>Data note</h3><p className="muted" style={{ fontSize: 12 }}>Transaction scoring currently uses simulated events, not live bank data.</p>
+        </section>
+      </div>
+    </>
+  );
+}
