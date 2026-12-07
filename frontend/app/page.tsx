@@ -5,6 +5,7 @@ import { useState } from "react";
 type Result = {
   verdict: string;
   score: number;
+  ml_probability?: number;
   urls: { url: string; probability: number }[];
   reasons: string[];
   report_id: number;
@@ -28,6 +29,16 @@ const sampleMessages = [
     text: "Your refund is pending. Approve the collect request in your UPI app and enter your PIN to receive the money.",
   },
 ];
+
+function verdictStyle(verdict: string) {
+  if (verdict === "scam") return "analyzer-verdict-scam";
+  if (verdict === "suspicious") return "analyzer-verdict-suspicious";
+  return "analyzer-verdict-safe";
+}
+
+function formatProbability(value: number) {
+  return Number.isFinite(value) ? Math.round(Math.max(0, Math.min(1, value)) * 100) + "%" : "n/a";
+}
 
 export default function Analyzer() {
   const [text, setText] = useState("");
@@ -56,7 +67,12 @@ export default function Analyzer() {
         return;
       }
       if (!response.ok) throw new Error("Analysis failed (" + response.status + ")");
-      setResult(await response.json());
+      const data = await response.json();
+      setResult({
+        ...data,
+        urls: Array.isArray(data.urls) ? data.urls : [],
+        reasons: Array.isArray(data.reasons) ? data.reasons : [],
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not reach API");
     } finally {
@@ -64,7 +80,14 @@ export default function Analyzer() {
     }
   }
 
-  const tone = result?.verdict === "scam" ? "var(--red)" : result?.verdict === "suspicious" ? "var(--amber)" : "var(--green)";
+  const score = result ? Math.max(0, Math.min(1, Number(result.score) || 0)) : 0;
+  const mlProbability = result?.ml_probability == null ? null : Number(result.ml_probability);
+
+  function clearAnalyzer() {
+    setText("");
+    setResult(null);
+    setError("");
+  }
 
   return (
     <>
@@ -76,43 +99,53 @@ export default function Analyzer() {
         </div>
         <span className="status-pill">ML + rules engine</span>
       </div>
-      <section className="panel">
-        <h2>Analyze suspicious content</h2>
-        <p>Paste a message or URL. Submitted reports are saved for analyst investigation.</p>
+      <section className="panel analyzer-input-panel">
+        <div className="analyzer-panel-heading">
+          <div><h2>Analyze suspicious content</h2><p>Paste a message or URL. Submitted reports are saved for analyst investigation.</p></div>
+          <span className="analyzer-input-count">{text.length.toLocaleString("en-IN")} characters</span>
+        </div>
         <div className="sample-messages" aria-label="Sample messages">
           <span className="muted">Try a sample:</span>
           {sampleMessages.map((sample) => (
-            <button key={sample.label} type="button" className="sample-message-button" onClick={() => { setText(sample.text); setResult(null); setError(""); }}>
+            <button key={sample.label} type="button" className="sample-message-button" disabled={busy} onClick={() => { setText(sample.text); setResult(null); setError(""); }}>
               {sample.label}
             </button>
           ))}
         </div>
-        <textarea rows={8} value={text} onChange={(event) => setText(event.target.value)} placeholder="Paste suspicious message or link here…" style={{ width: "100%", resize: "vertical" }} />
-        <p className="muted">Phone numbers and long account numbers are masked before saving. Never paste passwords or OTPs.</p>
+        <label className="analyzer-text-label" htmlFor="analyzer-content">Message, link, or suspicious text</label>
+        <textarea id="analyzer-content" rows={8} value={text} onChange={(event) => { setText(event.target.value); setResult(null); setError(""); }} placeholder="Paste suspicious SMS, WhatsApp message, or URL here…" style={{ width: "100%", resize: "vertical" }} />
+        <div className="analyzer-safety-note"><span>Privacy reminder</span> Phone numbers and long account numbers are masked before saving. Never paste passwords or OTPs.</div>
         <div className="analyzer-actions">
           <button disabled={busy || !text.trim()} onClick={analyze}>{busy ? "Analyzing…" : "Analyze content →"}</button>
-          <button type="button" className="secondary-button" disabled={busy || !text} onClick={() => { setText(""); setResult(null); setError(""); }}>Clear input</button>
+          <button type="button" className="secondary-button" disabled={busy || !text} onClick={clearAnalyzer}>Clear input</button>
         </div>
         {error && <p className="error-text" role="alert">{error}</p>}
       </section>
       {result && (
-        <section className="panel" style={{ marginTop: 18, borderColor: tone }}>
-          <div className="page-heading">
-            <div><div className="nav-label">ANALYSIS RESULT · REPORT #{result.report_id}</div><h2 style={{ color: tone, textTransform: "capitalize" }}>{result.verdict}</h2></div>
-            <div className="stat-value">{Math.round(result.score * 100)}<span className="muted" style={{ fontSize: 13 }}>/100 risk</span></div>
+        <section className="panel analyzer-result-panel">
+          <div className="analyzer-result-heading">
+            <div><div className="nav-label">ANALYSIS RESULT · REPORT #{result.report_id}</div><h2 className={"analyzer-verdict " + verdictStyle(result.verdict)}>{result.verdict}</h2><p className="muted">Automated assessment based on the submitted content.</p></div>
+            <div className="analyzer-score-block"><strong>{Math.round(score * 100)}<span>/100</span></strong><small>Overall risk score</small></div>
+          </div>
+          <div className="analyzer-score-track"><span className={verdictStyle(result.verdict)} style={{ width: score * 100 + "%" }} /></div>
+          <div className="analyzer-result-facts">
+            {mlProbability !== null && <div><span>ML probability</span><strong>{formatProbability(mlProbability)}</strong></div>}
+            <div><span>Detected links</span><strong>{result.urls.length}</strong></div>
+            <div><span>Reasons identified</span><strong>{result.reasons.length}</strong></div>
           </div>
           {result.case_id ? (
-            <p><span className="status-pill">Case #{result.case_id} · {result.case_size} report(s)</span></p>
+            <div className="analyzer-case-link"><span className="status-pill">Case #{result.case_id} · {result.case_size} report(s)</span><Link href={"/cases?id=" + result.case_id}>Open investigation →</Link></div>
           ) : (
-            <p className="muted">This report was saved but was not grouped into a case.</p>
+            <p className="muted analyzer-no-case">This report was saved but was not grouped into a case.</p>
           )}
-          <h3>Why this was flagged</h3>
-          <ul>{result.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-          {result.urls.length > 0 && <><h3>Links detected</h3>{result.urls.map((url) => <p key={url.url}>{url.url} · {Math.round(url.probability * 100)}% link risk</p>)}</>}
-          <p className="muted">Decision-support only. Verify requests through the institution&apos;s official app or helpline.</p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 18 }}>
-            {result.case_id && <Link href={"/cases?id=" + result.case_id}>Open case #{result.case_id} →</Link>}
-            <button onClick={() => { setText(""); setResult(null); setError(""); }}>Analyze another message</button>
+          <div className="analyzer-explanation-section">
+            <h3>Why this result was returned</h3>
+            {result.reasons.length ? <ul className="analyzer-reasons-list">{result.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul> : <p className="muted">The analyzer did not return additional explanation for this result.</p>}
+          </div>
+          {result.urls.length > 0 && <div className="analyzer-explanation-section"><h3>Links detected</h3><div className="analyzer-url-list">{result.urls.map((url) => <div className="analyzer-url-row" key={url.url}><span>{url.url}</span><strong>{formatProbability(url.probability)} link risk</strong></div>)}</div></div>}
+          <p className="muted analyzer-disclaimer">Decision-support only. A low-risk result does not guarantee a message is safe. Verify requests through the institution&apos;s official app or helpline.</p>
+          <div className="analyzer-result-actions">
+            <button onClick={clearAnalyzer}>Analyze another message</button>
             <Link href="/dashboard">Return to dashboard →</Link>
           </div>
         </section>
