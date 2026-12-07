@@ -243,3 +243,25 @@
 .analyzer-disclaimer{font-size:11px;margin-top:20px}
 .analyzer-result-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
 @media(max-width:600px){.analyzer-panel-heading,.analyzer-result-heading{flex-direction:column}.analyzer-score-block{justify-items:start}.analyzer-result-facts{grid-template-columns:1fr}.analyzer-url-row{align-items:flex-start;flex-direction:column}}
+
+
+/* Audit activity timeline */
+.audit-panel{min-width:0}
+.audit-timeline{display:grid;gap:24px;margin-top:18px}
+.audit-day-group{min-width:0}
+.audit-day-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid #29435b}
+.audit-day-heading h3{margin:0;font-size:13px;color:#dceafa}
+.audit-day-heading span{font-size:11px;color:var(--muted)}
+.audit-event-list{display:grid}
+.audit-event{display:grid;grid-template-columns:76px 12px minmax(0,1fr);gap:12px;position:relative;padding:15px 0}
+.audit-event:not(:last-child) .audit-event-marker:after{content:"";position:absolute;top:20px;bottom:-20px;left:5px;width:1px;background:#29435b}
+.audit-event-time{font-size:11px;color:var(--muted);padding-top:2px;font-variant-numeric:tabular-nums}
+.audit-event-marker{position:relative;z-index:1;width:10px;height:10px;margin-top:4px;border-radius:50%;background:var(--cyan);box-shadow:0 0 9px #20e0d055}
+.audit-event-marker-warning{background:var(--amber);box-shadow:0 0 9px #ffbd6955}
+.audit-event-content{min-width:0}
+.audit-event-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.audit-event-title-row strong{font-size:13px;color:#e7f2fc}
+.audit-event-title-row a{font-size:11px;white-space:nowrap}
+.audit-event-content p{margin:5px 0;font-size:12px;overflow-wrap:anywhere}
+.audit-event-content small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:560px){.audit-event{grid-template-columns:58px 10px minmax(0,1fr);gap:8px}.audit-day-heading{align-items:flex-start}.audit-event-title-row{align-items:flex-start;flex-direction:column;gap:5px}}
