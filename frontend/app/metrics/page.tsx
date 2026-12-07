@@ -27,7 +27,12 @@ export default function Metrics() {
       .finally(() => setLoading(false));
   }, []);
 
-  const pct = (value: any) => value == null ? "n/a" : (value * 100).toFixed(1) + "%";
+  const pct = (value: any) => value == null || !Number.isFinite(Number(value)) ? "n/a" : (Number(value) * 100).toFixed(1) + "%";
+  const barWidth = (value: any) => value == null || !Number.isFinite(Number(value)) ? "0%" : Math.max(0, Math.min(100, Number(value) * 100)) + "%";
+  const patterns = data?.by_pattern ?? [];
+  const maxFraud = Math.max(1, ...patterns.map((item: any) => Number(item.fraud) || 0));
+  const reportTotal = Object.values(data?.reports ?? {}).reduce((sum: number, value: any) => sum + Number(value || 0), 0);
+  const caseTotal = Object.values(data?.cases ?? {}).reduce((sum: number, value: any) => sum + Number(value || 0), 0);
 
   return (
     <>
@@ -48,29 +53,36 @@ export default function Metrics() {
         data && <>
           <div className="stats-grid">
             {[
-              ["Scored", data.transactions.total],
-              ["Flagged", data.transactions.flagged],
-              ["Precision", pct(data.transactions.precision)],
-              ["Recall", pct(data.transactions.recall)],
-              ["False-positive rate", pct(data.transactions.false_positive_rate)],
-              ["p99 latency", data.transactions.p99_ms == null ? "n/a" : Number(data.transactions.p99_ms).toFixed(1) + " ms"],
-            ].map(([label, value]) => (
+              ["Scored", data.transactions.total, "Total simulated transactions evaluated by the risk engine."],
+              ["Flagged", data.transactions.flagged, "Transactions marked as risky by the model or rules."],
+              ["Precision", pct(data.transactions.precision), "Of all flagged transactions, the share that were actually fraud."],
+              ["Recall", pct(data.transactions.recall), "Of all actual fraud events, the share the system detected."],
+              ["False-positive rate", pct(data.transactions.false_positive_rate), "Of legitimate transactions, the share incorrectly flagged."],
+              ["p99 latency", data.transactions.p99_ms == null ? "n/a" : Number(data.transactions.p99_ms).toFixed(1) + " ms", "99% of scoring requests completed within this time."],
+            ].map(([label, value, help]) => (
               <div className="card" key={String(label)}>
                 <div className="stat-label">{label}</div>
                 <div className="stat-value">{value}</div>
-                <p className="metric-card-help">
-                  {String(label) === "Scored" && "Total simulated transactions evaluated by the risk engine."}
-                  {String(label) === "Flagged" && "Transactions marked as risky by the model or rules."}
-                  {String(label) === "Precision" && "Of all flagged transactions, the share that were actually fraud."}
-                  {String(label) === "Recall" && "Of all actual fraud events, the share the system detected."}
-                  {String(label) === "False-positive rate" && "Of legitimate transactions, the share incorrectly flagged."}
-                  {String(label) === "p99 latency" && "99% of scoring requests completed within this time."}
-                </p>
+                <p className="metric-card-help">{help}</p>
               </div>
             ))}
           </div>
+          <section className="panel metric-performance">
+            <div className="metric-section-heading"><div><h2>Detection quality</h2><p className="muted">A visual comparison of the key classification rates.</p></div></div>
+            {[
+              { label: "Precision", value: data.transactions.precision, detail: "How many flagged transactions were actually fraud." },
+              { label: "Recall", value: data.transactions.recall, detail: "How much of the actual fraud was detected." },
+              { label: "False-positive rate", value: data.transactions.false_positive_rate, detail: "How often legitimate transactions were incorrectly flagged." },
+            ].map((metric) => (
+              <div className="metric-bar-row" key={metric.label}>
+                <div className="metric-bar-copy"><strong>{metric.label}</strong><span>{pct(metric.value)}</span></div>
+                <div className="metric-bar-track"><div className={"metric-bar-fill " + (metric.label === "False-positive rate" ? "metric-bar-warning" : "")} style={{ width: barWidth(metric.value) }} /></div>
+                <p>{metric.detail}</p>
+              </div>
+            ))}
+          </section>
           <section className="panel metric-guide">
-            <h2>How to read these metrics</h2>
+            <h2>How to interpret the metrics</h2>
             <div className="metric-guide-grid">
               <div><strong>Precision</strong><p>Higher precision means fewer legitimate transactions are incorrectly flagged among the alerts.</p></div>
               <div><strong>Recall</strong><p>Higher recall means fewer actual fraud events are missed.</p></div>
@@ -79,27 +91,33 @@ export default function Metrics() {
             </div>
             <p className="muted metric-caveat">These metrics depend on the available labeled simulated events. Treat them as project evaluation data, not evidence of real-world banking performance.</p>
           </section>
-          <section className="panel" style={{ marginTop: 16 }}>
-            <h2>Fraud pattern performance</h2>
-            {!data.by_pattern.length ? <div className="empty-state">No labeled fraud events to evaluate yet.</div> :
-              <table>
-                <thead><tr><th>Pattern</th><th>Fraud events</th><th>Caught</th><th>Recall</th></tr></thead>
-                <tbody>{data.by_pattern.map((pattern: any) => (
-                  <tr key={pattern.pattern}><td>{pattern.pattern}</td><td>{pattern.fraud}</td><td>{pattern.caught}</td><td>{pct(pattern.recall)}</td></tr>
-                ))}</tbody>
-              </table>
+          <section className="panel metric-pattern-panel">
+            <div className="metric-section-heading"><div><h2>Fraud pattern performance</h2><p className="muted">Detected events compared with all labeled fraud events in each pattern.</p></div></div>
+            {!patterns.length ? <div className="empty-state">No labeled fraud events to evaluate yet.</div> :
+              <div className="pattern-chart">
+                {patterns.map((pattern: any) => (
+                  <div className="pattern-row" key={pattern.pattern}>
+                    <div className="pattern-row-heading"><strong>{String(pattern.pattern).replaceAll("_", " ")}</strong><span>{pattern.caught} / {pattern.fraud} caught · {pct(pattern.recall)} recall</span></div>
+                    <div className="pattern-bar-track"><div className="pattern-bar-fill" style={{ width: Math.max(0, Math.min(100, (Number(pattern.fraud) / maxFraud) * 100)) + "%" }} /><div className="pattern-caught-marker" style={{ left: barWidth(pattern.recall) }} /></div>
+                  </div>
+                ))}
+                <p className="metric-chart-note">Bar length represents fraud-event volume relative to the largest pattern. The marker indicates recall within that pattern.</p>
+              </div>
             }
+            {patterns.length > 0 && <div className="transaction-table-wrap"><table><thead><tr><th>Pattern</th><th>Fraud events</th><th>Caught</th><th>Recall</th></tr></thead><tbody>{patterns.map((pattern: any) => <tr key={pattern.pattern}><td>{pattern.pattern}</td><td>{pattern.fraud}</td><td>{pattern.caught}</td><td>{pct(pattern.recall)}</td></tr>)}</tbody></table></div>}
           </section>
-          <section className="panel" style={{ marginTop: 16 }}>
-            <h2>Report outcomes</h2>
-            {Object.entries(data.reports).map(([key, value]) => (
-              <span className="status-pill" key={key} style={{ marginRight: 8 }}>{key}: {String(value)}</span>
-            ))}
-            <h2>Case statuses</h2>
-            {Object.entries(data.cases).map(([key, value]) => (
-              <span className="status-pill" key={key} style={{ marginRight: 8 }}>{key.replace("_", " ")}: {String(value)}</span>
-            ))}
-          </section>
+          <div className="metric-outcome-grid">
+            <section className="panel">
+              <div className="metric-section-heading"><div><h2>Report outcomes</h2><p className="muted">{reportTotal} reports in total</p></div></div>
+              {Object.entries(data.reports ?? {}).length === 0 ? <div className="empty-state">No report outcomes yet.</div> :
+                Object.entries(data.reports).map(([key, value]) => <div className="outcome-row" key={key}><span>{key}</span><strong>{String(value)}</strong></div>)}
+            </section>
+            <section className="panel">
+              <div className="metric-section-heading"><div><h2>Case statuses</h2><p className="muted">{caseTotal} cases in total</p></div></div>
+              {Object.entries(data.cases ?? {}).length === 0 ? <div className="empty-state">No cases yet.</div> :
+                Object.entries(data.cases).map(([key, value]) => <div className="outcome-row" key={key}><span>{key.replaceAll("_", " ")}</span><strong>{String(value)}</strong></div>)}
+            </section>
+          </div>
         </>
       }
     </>
