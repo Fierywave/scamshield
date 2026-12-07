@@ -36,7 +36,7 @@ export default function Audit() {
       logout: "Signed out",
       case_status_updated: "Updated case status",
     };
-    return known[action] || action.replace(/[_-]+/g, " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+    return known[action] || action.replace(/[_-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
   };
 
   const actions = Array.from(new Set(rows.map((row) => String(row.action || "")))).filter(Boolean).sort();
@@ -80,7 +80,7 @@ export default function Audit() {
           {filteredRows.length === 0 ? <div className="empty-state">No events match these filters. <button onClick={() => { setSearch(""); setActionFilter("all"); }}>Clear filters</button></div> :
           <table>
             <thead><tr><th>Time</th><th>Analyst</th><th>Action</th><th>Case</th><th>Details</th></tr></thead>
-            <tbody>{rows.map((row) => (
+            <tbody>{filteredRows.map((row) => (
               <tr key={row.id}>
                 <td>{row.created_at ? new Date(row.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</td>
                 <td>{row.user_email || "—"}</td>
