@@ -48,3 +48,10 @@
 .case-filters input,.case-filters select{width:100%;min-height:42px;background:#081729;color:var(--text);border:1px solid #29435f;border-radius:9px;padding:10px 12px}
 .case-filters input:focus,.case-filters select:focus{outline:2px solid #20e0d066;border-color:var(--cyan)}
 .case-filters select option{background:#0d1b2e;color:var(--text)}
+
+.sample-messages{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+.sample-message-button{padding:7px 10px!important;font-size:12px!important;background:#102a40!important;border:1px solid #294b66!important;color:#b8d8e9!important;border-radius:999px!important}
+.sample-message-button:hover{border-color:var(--cyan)!important;color:#fff!important}
+.analyzer-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.page-content .secondary-button{background:transparent;border:1px solid var(--line);color:#b9cadd}
+.page-content .secondary-button:hover:not(:disabled){border-color:var(--cyan);color:#fff}
