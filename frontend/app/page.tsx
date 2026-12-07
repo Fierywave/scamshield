@@ -85,7 +85,7 @@ export default function Analyzer() {
           {result.urls.length > 0 && <><h3>Links detected</h3>{result.urls.map((url) => <p key={url.url}>{url.url} · {Math.round(url.probability * 100)}% link risk</p>)}</>}
           <p className="muted">Decision-support only. Verify requests through the institution&apos;s official app or helpline.</p>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 18 }}>
-            {result.case_id && <Link href="/cases">Open case management →</Link>}
+            {result.case_id && <Link href={"/cases?id=" + result.case_id}>Open case #{result.case_id} →</Link>}
             <button onClick={() => { setText(""); setResult(null); setError(""); }}>Analyze another message</button>
             <Link href="/dashboard">Return to dashboard →</Link>
           </div>
