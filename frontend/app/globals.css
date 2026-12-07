@@ -159,3 +159,43 @@
 .dashboard-quick-actions b{color:var(--muted)}
 @media(max-width:1000px){.dashboard-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-insight-grid,.dashboard-lower-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.dashboard-stats-grid{gap:9px}.dashboard-stat-card{padding:13px}.dashboard-stat-card>strong{font-size:24px}.dashboard-model-metrics{grid-template-columns:1fr}.dashboard-model-metrics>div{display:flex;align-items:center;justify-content:space-between}.dashboard-stat-detail{min-height:0}}
+
+
+/* Case investigation readability */
+.case-stat-card .stat-value{font-variant-numeric:tabular-nums}
+.case-status-total{color:#edf5ff}
+.case-status-review{color:#ffca78}
+.case-status-confirmed{color:#ff8796}
+.case-status-rejected{color:#9bb1c8}
+.case-list-count{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 7px;margin-left:6px;border-radius:99px;background:#17334b;color:#9edfff;font-size:11px;vertical-align:middle}
+.case-item-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.case-status-tag,.case-verdict-tag{display:inline-flex;align-items:center;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;text-transform:capitalize;white-space:nowrap}
+.case-status-review{color:#ffd18a;background:#49351d;border:1px solid #80602e}
+.case-status-confirmed{color:#ff9aa8;background:#542334;border:1px solid #87384d}
+.case-status-rejected{color:#b4c5d7;background:#24384b;border:1px solid #405a72}
+.case-item-date,.case-report-date{display:block;font-size:11px;color:var(--muted);margin-top:7px}
+.case-detail-panel{min-width:0}
+.case-decision-panel{display:grid;gap:12px;padding:15px;border:1px solid #23445c;border-radius:12px;background:#0a1b2d;margin:16px 0 22px}
+.case-decision-panel strong{font-size:13px;color:#e4f1fd}
+.case-decision-panel p{font-size:11px;margin:5px 0 0;color:var(--muted)}
+.case-decision-actions{display:flex;gap:8px;flex-wrap:wrap}
+.page-content .case-decision-actions button{font-size:11px;padding:8px 11px;text-transform:capitalize}
+.page-content .case-decision-actions .case-decision-button{background:#10263b;border:1px solid #2a4863;color:#c8d8e8}
+.page-content .case-decision-actions .case-decision-active{background:#164052;border:1px solid var(--cyan);color:#b9fff4}
+.case-evidence-section{margin-top:20px}
+.case-evidence-section h3{display:flex;align-items:center;gap:4px}
+.evidence-list{display:grid;gap:8px;margin-top:12px}
+.evidence-item{display:grid;grid-template-columns:90px minmax(0,1fr);gap:5px 12px;padding:12px;border:1px solid #203a53;border-radius:10px;background:#0a192a}
+.evidence-kind{grid-row:span 2;color:var(--cyan);font-size:11px;text-transform:uppercase;font-weight:700;align-self:center}
+.evidence-item strong{font-size:12px;overflow-wrap:anywhere;color:#e1edf8}
+.evidence-item small{font-size:10px;color:var(--muted)}
+.case-report-card{padding:16px}
+.case-report-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.case-report-heading>strong{font-size:13px;color:#e8f2fc}
+.case-report-score{margin-left:auto;font-size:11px;color:var(--muted)}
+.case-verdict-scam{color:#ff9aa8;background:#542334}
+.case-verdict-suspicious{color:#ffd18a;background:#49351d}
+.case-verdict-safe{color:#8ce8c6;background:#153c35}
+.case-report-text{overflow-wrap:anywhere;white-space:pre-wrap}
+.case-report-card ul{padding-left:18px}
+@media(max-width:650px){.evidence-item{grid-template-columns:1fr}.evidence-kind{grid-row:auto}.case-report-score{margin-left:0}.case-decision-actions{display:grid;grid-template-columns:1fr}}
