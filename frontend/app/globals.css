@@ -199,3 +199,5 @@
 .case-report-text{overflow-wrap:anywhere;white-space:pre-wrap}
 .case-report-card ul{padding-left:18px}
 @media(max-width:650px){.evidence-item{grid-template-columns:1fr}.evidence-kind{grid-row:auto}.case-report-score{margin-left:0}.case-decision-actions{display:grid;grid-template-columns:1fr}}
+
+.case-stat-review{color:#ffca78}.case-stat-confirmed{color:#ff8796}.case-stat-rejected{color:#9bb1c8}
