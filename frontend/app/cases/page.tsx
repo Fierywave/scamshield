@@ -43,7 +43,12 @@ export default function Cases() {
     setError("");
     try {
       const response = await request("/cases");
-      setRows(await response.json());
+      const caseRows: CaseRow[] = await response.json();
+      setRows(caseRows);
+      const requestedId = Number(new URLSearchParams(window.location.search).get("id"));
+      if (Number.isInteger(requestedId) && requestedId > 0 && caseRows.some((row) => row.id === requestedId)) {
+        await openCase(requestedId);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load cases");
     } finally {
