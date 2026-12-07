@@ -1,4 +1,168 @@
 "use client";
-import {useEffect,useState} from "react";const API=process.env.NEXT_PUBLIC_API_URL??"http://localhost:8000";
-async function request(path:string,init:RequestInit={}){const r=await fetch(API+path,{...init,headers:{...(init.headers||{}),Authorization:"Bearer "+localStorage.getItem("token")}});if(r.status===401){localStorage.removeItem("token");location.href="/login";throw Error("Session expired")}if(!r.ok)throw Error("Request failed");return r}
-export default function Cases(){const [rows,setRows]=useState<any[]>([]),[detail,setDetail]=useState<any>(null),[error,setError]=useState("");async function load(){try{setRows(await(await request("/cases")).json())}catch(e){setError(e instanceof Error?e.message:"Could not load cases")}}async function open(id:number){try{setDetail(await(await request("/cases/"+id)).json())}catch(e){setError(e instanceof Error?e.message:"Could not load case")}}async function change(status:string){await request("/cases/"+detail.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status})});await load();await open(detail.id)}useEffect(()=>{load()},[]);const count=(s:string)=>rows.filter(x=>x.status===s).length;return <><div className="page-heading"><div><div className="nav-label">INVESTIGATIONS / CASES</div><h1>Case management</h1><p className="page-subtitle">Review linked reports, inspect evidence, and record analyst decisions.</p></div><span className="status-pill">{rows.length} cases</span></div>{error&&<p className="error-text">{error}</p>}<div className="stats-grid">{[["Total cases",rows.length],["Under review",count("under_review")],["Confirmed",count("confirmed")],["Rejected",count("rejected")]].map(([label,value])=><div className="card" key={String(label)}><div className="stat-label">{label}</div><div className="stat-value">{value}</div></div>)}</div><div className="case-layout"><section className="panel"><h2>Cases</h2>{!rows.length?<div className="empty-state">No cases yet.</div>:rows.map(c=><button key={c.id} className={"case-item "+(detail?.id===c.id?"selected":"")} onClick={()=>open(c.id)} style={{width:"100%",textAlign:"left"}}><strong>Case #{c.id}</strong><p>{c.reports} report(s) · risk {Math.round(c.max_score*100)}/100</p><span className="status-pill">{c.status.replace("_"," ")}</span></button>)}</section><section className="panel">{!detail?<div className="empty-state">Select a case to inspect its evidence.</div>:<><h2>Case #{detail.id}</h2><p>Status: {detail.status.replace("_"," ")}</p><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{["under_review","confirmed","rejected"].map(s=><button key={s} onClick={()=>change(s)} disabled={detail.status===s}>{s.replace("_"," ")}</button>)}</div><h3>Shared evidence</h3>{!detail.shared_evidence.length?<p className="muted">No shared evidence between reports.</p>:<ul>{detail.shared_evidence.map((e:any)=><li key={e.kind+e.value}>{e.kind}: {e.value} ({e.reports} reports)</li>)}</ul>}<h3>Reports</h3>{detail.reports.map((r:any)=><div className="report-card" key={r.id}><div className="muted">Report #{r.id} · {r.verdict} · Risk {Math.round(r.score*100)}/100</div><p>{r.text}</p><ul>{r.reasons.map((reason:string)=><li key={reason}>{reason}</li>)}</ul></div>)}</>}</section></div></>}
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+type CaseRow = { id: number; status: string; reports: number; max_score: number };
+type CaseDetail = {
+  id: number;
+  status: string;
+  shared_evidence: { kind: string; value: string; reports: number }[];
+  reports: { id: number; verdict: string; score: number; text: string; reasons: string[] }[];
+};
+
+async function request(path: string, init: RequestInit = {}) {
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", "Bearer " + localStorage.getItem("token"));
+  const response = await fetch(API + path, { ...init, headers });
+  if (response.status === 401) {
+    localStorage.removeItem("token");
+    window.location.assign("/login");
+    throw new Error("Your session expired. Please sign in again.");
+  }
+  if (!response.ok) {
+    let message = "Request failed (" + response.status + ")";
+    try {
+      const body = await response.json();
+      if (body.detail) message = body.detail;
+    } catch {}
+    throw new Error(message);
+  }
+  return response;
+}
+
+export default function Cases() {
+  const [rows, setRows] = useState<CaseRow[]>([]);
+  const [detail, setDetail] = useState<CaseDetail | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  async function load() {
+    setError("");
+    try {
+      const response = await request("/cases");
+      setRows(await response.json());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load cases");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function openCase(id: number) {
+    setError("");
+    try {
+      const response = await request("/cases/" + id);
+      setDetail(await response.json());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load case");
+    }
+  }
+
+  async function changeStatus(status: string) {
+    if (!detail || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      await request("/cases/" + detail.id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      await load();
+      await openCase(detail.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update case");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  useEffect(() => { load(); }, []);
+
+  const count = (status: string) => rows.filter((row) => row.status === status).length;
+
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <div className="nav-label">INVESTIGATIONS / CASES</div>
+          <h1>Case management</h1>
+          <p className="page-subtitle">Review linked reports, inspect evidence, and record analyst decisions.</p>
+        </div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link href="/dashboard">← Dashboard</Link>
+          <Link href="/">Open analyzer →</Link>
+        </div>
+      </div>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      <div className="stats-grid">
+        {[
+          ["Total cases", rows.length],
+          ["Under review", count("under_review")],
+          ["Confirmed", count("confirmed")],
+          ["Rejected", count("rejected")],
+        ].map(([label, value]) => (
+          <div className="card" key={String(label)}>
+            <div className="stat-label">{label}</div>
+            <div className="stat-value">{value}</div>
+          </div>
+        ))}
+      </div>
+      <div className="case-layout">
+        <section className="panel">
+          <h2>Cases</h2>
+          {loading ? <div className="empty-state">Loading cases…</div> :
+            rows.length === 0 ? <div className="empty-state">No cases yet. <Link href="/">Analyze a message or URL</Link> to create a report.</div> :
+            rows.map((row) => (
+              <button
+                key={row.id}
+                className={"case-item " + (detail?.id === row.id ? "selected" : "")}
+                onClick={() => openCase(row.id)}
+                style={{ width: "100%", textAlign: "left" }}
+                aria-pressed={detail?.id === row.id}
+              >
+                <strong>Case #{row.id}</strong>
+                <p>{row.reports} report(s) · risk {Math.round(row.max_score * 100)}/100</p>
+                <span className="status-pill">{row.status.replace("_", " ")}</span>
+              </button>
+            ))
+          }
+        </section>
+        <section className="panel">
+          {!detail ? (
+            <div className="empty-state">Select a case to inspect its evidence and reports.</div>
+          ) : (
+            <>
+              <div className="page-heading">
+                <div><div className="nav-label">CASE DETAILS</div><h2>Case #{detail.id}</h2><p className="page-subtitle">Current status: {detail.status.replace("_", " ")}</p></div>
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {["under_review", "confirmed", "rejected"].map((status) => (
+                  <button key={status} onClick={() => changeStatus(status)} disabled={saving || detail.status === status}>
+                    {saving && detail.status !== status ? "Saving…" : status.replace("_", " ")}
+                  </button>
+                ))}
+              </div>
+              <h3>Shared evidence</h3>
+              {!detail.shared_evidence.length ? <p className="muted">No shared evidence between reports.</p> :
+                <ul>{detail.shared_evidence.map((item) => <li key={item.kind + item.value}>{item.kind}: {item.value} ({item.reports} reports)</li>)}</ul>
+              }
+              <h3>Reports ({detail.reports.length})</h3>
+              {detail.reports.map((report) => (
+                <div className="report-card" key={report.id}>
+                  <div className="muted">Report #{report.id} · {report.verdict} · Risk {Math.round(report.score * 100)}/100</div>
+                  <p>{report.text}</p>
+                  {report.reasons?.length > 0 && <ul>{report.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
+                </div>
+              ))}
+              <div style={{ marginTop: 18 }}><Link href="/">Analyze another message →</Link></div>
+            </>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
