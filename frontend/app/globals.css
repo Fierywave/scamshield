@@ -64,3 +64,9 @@
 .metric-guide-grid p{font-size:13px;margin:6px 0 0}
 .metric-caveat{font-size:12px;margin:16px 0 0}
 @media(max-width:600px){.metric-guide-grid{grid-template-columns:1fr}}
+
+.audit-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.45fr);gap:8px 12px;align-items:center;margin:12px 0 18px}
+.audit-filters label{font-size:12px;color:var(--muted);font-weight:600}
+.audit-filters input,.audit-filters select{width:100%;min-height:42px;background:#081729;color:var(--text);border:1px solid #29435f;border-radius:9px;padding:10px 12px}
+.audit-filters input:focus,.audit-filters select:focus{outline:2px solid #20e0d066;border-color:var(--cyan)}
+@media(max-width:620px){.audit-filters{grid-template-columns:1fr}}
