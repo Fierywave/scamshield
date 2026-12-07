@@ -97,3 +97,30 @@
 .fraud-yes{color:#ff9aa8;background:#542334}
 .fraud-no{color:#a9c4d9;background:#1a3045}
 @media(max-width:760px){.transaction-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.transaction-risk-note{grid-column:1/-1;padding:2px 3px}}
+
+
+/* Metrics visual summaries */
+.metric-performance,.metric-pattern-panel{margin-top:16px}
+.metric-section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+.metric-section-heading h2{margin:0 0 5px}
+.metric-section-heading p{margin:0;font-size:12px}
+.metric-bar-row{margin:18px 0}
+.metric-bar-copy{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:8px}
+.metric-bar-copy span{font-weight:700;color:var(--cyan);font-variant-numeric:tabular-nums}
+.metric-bar-track,.pattern-bar-track{height:10px;border-radius:99px;background:#1c3046;overflow:hidden;position:relative}
+.metric-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#148e9e,#20d6a0)}
+.metric-bar-warning{background:linear-gradient(90deg,#b77b32,#ffbd69)}
+.metric-bar-row p{font-size:11px;margin:6px 0 0;color:var(--muted)}
+.pattern-chart{display:grid;gap:17px;margin:20px 0}
+.pattern-row-heading{display:flex;justify-content:space-between;gap:12px;margin-bottom:7px;font-size:12px}
+.pattern-row-heading strong{text-transform:capitalize;color:#dceafa}
+.pattern-row-heading span{color:var(--muted);text-align:right}
+.pattern-bar-track{height:12px;overflow:visible}
+.pattern-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#126d83,#20d6a0)}
+.pattern-caught-marker{position:absolute;top:-3px;width:3px;height:18px;border-radius:3px;background:#fff;box-shadow:0 0 7px #fff8;transform:translateX(-50%)}
+.metric-chart-note{font-size:11px;margin:0;color:var(--muted)}
+.metric-outcome-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.outcome-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #1a3048;color:#c5d6e7;text-transform:capitalize}
+.outcome-row strong{color:var(--cyan);font-variant-numeric:tabular-nums}
+.transaction-table-wrap{width:100%;overflow-x:auto}
+@media(max-width:650px){.metric-outcome-grid{grid-template-columns:1fr}.pattern-row-heading{align-items:flex-start;flex-direction:column}.pattern-row-heading span{text-align:left}.metric-section-heading{flex-direction:column}}
