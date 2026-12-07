@@ -48,12 +48,12 @@ export default function Dashboard() {
           ["Total cases", loading ? "…" : cases.length],
           ["Under review", loading ? "…" : count("under_review")],
           ["Confirmed scams", loading ? "…" : count("confirmed")],
-          ["Flagged transactions", loading ? "…" : metrics?.transactions?.flagged ?? "—"],
+          ["Flagged simulated transactions", loading ? "…" : metrics?.transactions?.flagged ?? "—"],
         ].map(([label, value]) => (
           <div className="card" key={String(label)}>
             <div className="stat-label">{label}</div>
             <div className="stat-value">{value}</div>
-            <span className="muted" style={{ fontSize: 12 }}>Live from ScamShield data</span>
+            <span className="muted" style={{ fontSize: 12 }}>Recorded project data</span>
           </div>
         ))}
       </div>
@@ -91,7 +91,7 @@ export default function Dashboard() {
             <Link href="/audit">◷ Review audit activity →</Link>
           </div>
           <h3>Data note</h3>
-          <p className="muted" style={{ fontSize: 12 }}>Transaction scoring currently uses simulated events, not live bank data.</p>
+          <p className="muted" style={{ fontSize: 12 }}>Transaction scores are generated from simulated events. They do not represent live bank activity.</p>
         </section>
       </div>
     </>
