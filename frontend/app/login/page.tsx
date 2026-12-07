@@ -1,5 +1,60 @@
 "use client";
-import {useState} from "react";import {useRouter} from "next/navigation";
-export default function Login(){const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [loading,setLoading]=useState(false);const router=useRouter();
-async function login(){setError("");setLoading(true);try{const r=await fetch((process.env.NEXT_PUBLIC_API_URL??"http://localhost:8000")+"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});if(!r.ok)throw Error("Invalid email or password");const d=await r.json();localStorage.setItem("token",d.token);router.replace("/dashboard")}catch(e){setError(e instanceof Error?e.message:"Unable to sign in")}finally{setLoading(false)}}
-return <main className="login-wrap"><div className="login-card"><div className="brand-mark" style={{marginBottom:22}}>◇</div><div className="nav-label" style={{margin:"0 0 10px"}}>SECURE ANALYST ACCESS</div><h1>Welcome back.</h1><p>Sign in to your ScamShield threat intelligence workspace.</p><label>Email address</label><input type="email" autoComplete="username" placeholder="analyst@example.com" value={email} onChange={e=>setEmail(e.target.value)}/><label>Password</label><input type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>e.key==="Enter"&&login()}/>{error&&<p className="error-text">{error}</p>}<button onClick={login} disabled={loading||!email||!password}>{loading?"Signing in…":"Sign in securely →"}</button><p style={{fontSize:12,marginTop:22}}>Protected workspace · Authorized analysts only</p></div></main>}
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+export default function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    if (localStorage.getItem("token")) router.replace("/dashboard");
+  }, [router]);
+
+  async function login() {
+    if (loading || !email.trim() || !password) return;
+    setError("");
+    setLoading(true);
+    try {
+      const response = await fetch(API + "/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      if (!response.ok) {
+        if (response.status === 401) throw new Error("Invalid email or password");
+        throw new Error("Unable to sign in. Please try again.");
+      }
+      const data = await response.json();
+      if (!data.token) throw new Error("The server did not return a login token.");
+      localStorage.setItem("token", data.token);
+      router.replace("/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to sign in");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="login-wrap">
+      <div className="login-card">
+        <div className="brand-mark" style={{ marginBottom: 22 }}>◇</div>
+        <div className="nav-label" style={{ margin: "0 0 10px" }}>SECURE ANALYST ACCESS</div>
+        <h1>Welcome back.</h1>
+        <p>Sign in to your ScamShield threat intelligence workspace.</p>
+        <label htmlFor="analyst-email">Email address</label>
+        <input id="analyst-email" type="email" autoComplete="username" placeholder="analyst@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <label htmlFor="analyst-password">Password</label>
+        <input id="analyst-password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => event.key === "Enter" && login()} />
+        {error && <p className="error-text" role="alert">{error}</p>}
+        <button onClick={login} disabled={loading || !email.trim() || !password}>{loading ? "Signing in…" : "Sign in securely →"}</button>
+        <p style={{ fontSize: 12, marginTop: 22 }}>Protected workspace · Authorized analysts only</p>
+      </div>
+    </main>
+  );
+}
