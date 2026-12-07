@@ -98,10 +98,10 @@ export default function Metrics() {
                 {patterns.map((pattern: any) => (
                   <div className="pattern-row" key={pattern.pattern}>
                     <div className="pattern-row-heading"><strong>{String(pattern.pattern).replaceAll("_", " ")}</strong><span>{pattern.caught} / {pattern.fraud} caught · {pct(pattern.recall)} recall</span></div>
-                    <div className="pattern-bar-track"><div className="pattern-bar-fill" style={{ width: Math.max(0, Math.min(100, (Number(pattern.fraud) / maxFraud) * 100)) + "%" }} /><div className="pattern-caught-marker" style={{ left: barWidth(pattern.recall) }} /></div>
+                    <div className="pattern-bar-track"><div className="pattern-bar-fill" style={{ width: Math.max(0, Math.min(100, (Number(pattern.fraud) / maxFraud) * 100)) + "%" }}><span className="pattern-caught-fill" style={{ width: barWidth(pattern.recall) }} /></div></div>
                   </div>
                 ))}
-                <p className="metric-chart-note">Bar length represents fraud-event volume relative to the largest pattern. The marker indicates recall within that pattern.</p>
+                <p className="metric-chart-note">Full bar length represents fraud-event volume relative to the largest pattern; the brighter segment represents the events caught.</p>
               </div>
             }
             {patterns.length > 0 && <div className="transaction-table-wrap"><table><thead><tr><th>Pattern</th><th>Fraud events</th><th>Caught</th><th>Recall</th></tr></thead><tbody>{patterns.map((pattern: any) => <tr key={pattern.pattern}><td>{pattern.pattern}</td><td>{pattern.fraud}</td><td>{pattern.caught}</td><td>{pct(pattern.recall)}</td></tr>)}</tbody></table></div>}
