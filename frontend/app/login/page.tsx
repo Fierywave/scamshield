@@ -32,9 +32,14 @@ export default function Login() {
       const data = await response.json();
       if (!data.token) throw new Error("The server did not return a login token.");
       localStorage.setItem("token", data.token);
+      if (data.role === "analyst" || data.role === "admin") {
+        localStorage.setItem("role", data.role);
+      } else {
+        localStorage.removeItem("role");
+      }
       router.replace("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to sign in");
+      setError(err instanceof TypeError ? "Cannot reach the ScamShield server. Check your connection and try again." : err instanceof Error ? err.message : "Unable to sign in");
     } finally {
       setLoading(false);
     }
