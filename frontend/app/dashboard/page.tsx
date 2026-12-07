@@ -42,8 +42,8 @@ export default function Dashboard() {
   const reports = Object.values(metrics?.reports ?? {}).reduce((sum: number, value: any) => sum + Number(value || 0), 0);
   const stats = [
     { label: "Total cases", value: cases.length, detail: "Cases created from flagged reports", href: "/cases" },
-    { label: "Under review", value: count("under_review"), detail: "Cases awaiting analyst decisions", href: "/cases?status=under_review" },
-    { label: "Confirmed scams", value: count("confirmed"), detail: "Cases marked as confirmed", href: "/cases?status=confirmed" },
+    { label: "Under review", value: count("under_review"), detail: "Cases awaiting analyst decisions", href: "/cases" },
+    { label: "Confirmed scams", value: count("confirmed"), detail: "Cases marked as confirmed", href: "/cases" },
     { label: "Flagged transactions", value: metrics?.transactions?.flagged ?? "—", detail: "Simulated transaction events flagged", href: "/transactions" },
   ];
 
