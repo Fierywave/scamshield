@@ -17,6 +17,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const isLogin = pathname === "/login";
   const [ready, setReady] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -38,6 +39,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     router.replace("/login");
   }
 
+  useEffect(() => { setMobileNavOpen(false); }, [pathname]);
+
   if (isLogin) return <>{children}</>;
   if (!ready) {
     return <div className="login-wrap"><div className="login-card">Checking your secure session…</div></div>;
@@ -45,7 +48,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      {mobileNavOpen && <button className="sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileNavOpen(false)} />}
+      <aside className={mobileNavOpen ? "sidebar mobile-open" : "sidebar"}>
         <Link href="/dashboard" className="brand">
           <span className="brand-mark">◇</span>
           <span><strong>ScamShield</strong><small>Digital Fraud Protection</small></span>
@@ -74,6 +78,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
       <section className="main-area">
         <header className="topbar">
+          <button className="mobile-menu-button" aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)}>{mobileNavOpen ? "✕" : "☰"}</button>
           <div className="topbar-context"><span className="live-dot" /> Threat intelligence workspace</div>
           <div className="topbar-user">
             <span className="avatar">A</span><span>Analyst</span>
