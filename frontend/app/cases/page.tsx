@@ -128,9 +128,9 @@ export default function Cases() {
       <div className="stats-grid">
         {[
           ["Total cases", rows.length, "case-status-total"],
-          ["Under review", count("under_review"), "case-status-review"],
-          ["Confirmed", count("confirmed"), "case-status-confirmed"],
-          ["Rejected", count("rejected"), "case-status-rejected"],
+          ["Under review", count("under_review"), "case-stat-review"],
+          ["Confirmed", count("confirmed"), "case-stat-confirmed"],
+          ["Rejected", count("rejected"), "case-stat-rejected"],
         ].map(([label, value, className]) => (
           <div className="card case-stat-card" key={String(label)}>
             <div className="stat-label">{label}</div>
