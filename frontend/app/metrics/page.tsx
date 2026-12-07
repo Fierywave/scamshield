@@ -58,10 +58,28 @@ export default function Metrics() {
               <div className="card" key={String(label)}>
                 <div className="stat-label">{label}</div>
                 <div className="stat-value">{value}</div>
+                <p className="metric-card-help">
+                  {String(label) === "Scored" && "Total simulated transactions evaluated by the risk engine."}
+                  {String(label) === "Flagged" && "Transactions marked as risky by the model or rules."}
+                  {String(label) === "Precision" && "Of all flagged transactions, the share that were actually fraud."}
+                  {String(label) === "Recall" && "Of all actual fraud events, the share the system detected."}
+                  {String(label) === "False-positive rate" && "Of legitimate transactions, the share incorrectly flagged."}
+                  {String(label) === "p99 latency" && "99% of scoring requests completed within this time."}
+                </p>
               </div>
             ))}
           </div>
-          <section className="panel">
+          <section className="panel metric-guide">
+            <h2>How to read these metrics</h2>
+            <div className="metric-guide-grid">
+              <div><strong>Precision</strong><p>Higher precision means fewer legitimate transactions are incorrectly flagged among the alerts.</p></div>
+              <div><strong>Recall</strong><p>Higher recall means fewer actual fraud events are missed.</p></div>
+              <div><strong>False-positive rate</strong><p>Lower is better. It measures how often legitimate transactions are incorrectly flagged.</p></div>
+              <div><strong>p99 latency</strong><p>The 99th-percentile response time: 99 out of 100 scoring requests were no slower than this value.</p></div>
+            </div>
+            <p className="muted metric-caveat">These metrics depend on the available labeled simulated events. Treat them as project evaluation data, not evidence of real-world banking performance.</p>
+          </section>
+          <section className="panel" style={{ marginTop: 16 }}>
             <h2>Fraud pattern performance</h2>
             {!data.by_pattern.length ? <div className="empty-state">No labeled fraud events to evaluate yet.</div> :
               <table>
