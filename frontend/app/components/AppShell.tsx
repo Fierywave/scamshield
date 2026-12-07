@@ -12,6 +12,16 @@ const links = [
   { href: "/audit", label: "Audit log", icon: "◷" },
 ];
 
+
+function localStorageRoleLabel() {
+  if (typeof window === "undefined") return "Analyst";
+  return localStorage.getItem("role") === "admin" ? "Admin" : "Analyst";
+}
+
+function localStorageRoleInitial() {
+  return localStorageRoleLabel().charAt(0);
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -35,6 +45,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   function logout() {
     localStorage.removeItem("token");
+    localStorage.removeItem("role");
     setReady(false);
     router.replace("/login");
   }
@@ -81,7 +92,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <button className="mobile-menu-button" aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)}>{mobileNavOpen ? "✕" : "☰"}</button>
           <div className="topbar-context"><span className="live-dot" /> Threat intelligence workspace</div>
           <div className="topbar-user">
-            <span className="avatar">A</span><span>Analyst</span>
+            <span className="avatar">{localStorageRoleInitial()}</span><span>{localStorageRoleLabel()}</span>
             <button className="logout-top" onClick={logout}>Sign out</button>
           </div>
         </header>
