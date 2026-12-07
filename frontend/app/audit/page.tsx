@@ -1,11 +1,32 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+type AuditRow = {
+  id: number;
+  user_email?: string | null;
+  action: string;
+  case_id?: number | null;
+  detail?: string | null;
+  created_at?: string | null;
+};
+
+function eventDate(value?: string | null) {
+  if (!value) return "Date unavailable";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
+function eventTime(value?: string | null) {
+  if (!value) return "Time unavailable";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Time unavailable" : date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+}
+
 export default function Audit() {
-  const [rows, setRows] = useState<any[]>([]);
+  const [rows, setRows] = useState<AuditRow[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -24,7 +45,7 @@ export default function Audit() {
         if (!response.ok) throw new Error("Audit log unavailable (" + response.status + ")");
         return response.json();
       })
-      .then(setRows)
+      .then((data) => setRows(Array.isArray(data) ? data : []))
       .catch((err) => setError(err instanceof Error ? err.message : "Could not load audit log"))
       .finally(() => setLoading(false));
   }, []);
@@ -50,6 +71,16 @@ export default function Audit() {
     return matchesSearch && matchesAction;
   });
 
+  const groupedRows = useMemo(() => {
+    const groups = new Map<string, AuditRow[]>();
+    filteredRows.forEach((row) => {
+      const key = eventDate(row.created_at);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(row);
+    });
+    return Array.from(groups.entries());
+  }, [filteredRows]);
+
   return (
     <>
       <div className="page-heading">
@@ -61,7 +92,7 @@ export default function Audit() {
         <Link href="/dashboard">← Dashboard</Link>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <section className="panel">
+      <section className="panel audit-panel">
         <div className="page-heading">
           <h2>Recent activity</h2>
           <span className="status-pill">{filteredRows.length} of {rows.length} events</span>
@@ -78,18 +109,27 @@ export default function Audit() {
             </select>
           </div>
           {filteredRows.length === 0 ? <div className="empty-state">No events match these filters. <button onClick={() => { setSearch(""); setActionFilter("all"); }}>Clear filters</button></div> :
-          <table>
-            <thead><tr><th>Time</th><th>Analyst</th><th>Action</th><th>Case</th><th>Details</th></tr></thead>
-            <tbody>{filteredRows.map((row) => (
-              <tr key={row.id}>
-                <td>{row.created_at ? new Date(row.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</td>
-                <td>{row.user_email || "—"}</td>
-                <td><span className="status-pill">{actionLabel(String(row.action || "unknown"))}</span></td>
-                <td>{row.case_id ? <Link href={"/cases?id=" + row.case_id}>#{row.case_id}</Link> : "—"}</td>
-                <td>{row.detail || "—"}</td>
-              </tr>
-            ))}</tbody>
-          </table>}
+            <div className="audit-timeline">
+              {groupedRows.map(([date, events]) => (
+                <section className="audit-day-group" key={date}>
+                  <div className="audit-day-heading"><h3>{date}</h3><span>{events.length} {events.length === 1 ? "event" : "events"}</span></div>
+                  <div className="audit-event-list">
+                    {events.map((row) => (
+                      <article className="audit-event" key={row.id}>
+                        <div className="audit-event-time">{eventTime(row.created_at)}</div>
+                        <span className={"audit-event-marker " + (row.action === "login_failed" ? "audit-event-marker-warning" : "")} />
+                        <div className="audit-event-content">
+                          <div className="audit-event-title-row"><strong>{actionLabel(String(row.action || "unknown"))}</strong>{row.case_id != null && <Link href={"/cases?id=" + row.case_id}>Case #{row.case_id} →</Link>}</div>
+                          <p>{row.detail || "No additional details recorded."}</p>
+                          <small>{row.user_email || "Analyst unavailable"}</small>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          }
           </>}
       </section>
     </>
