@@ -8,6 +8,8 @@ export default function Audit() {
   const [rows, setRows] = useState<any[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [actionFilter, setActionFilter] = useState("all");
 
   useEffect(() => {
     fetch(API + "/audit", {
@@ -27,6 +29,27 @@ export default function Audit() {
       .finally(() => setLoading(false));
   }, []);
 
+  const actionLabel = (action: string) => {
+    const known: Record<string, string> = {
+      login: "Signed in",
+      login_failed: "Failed sign-in",
+      logout: "Signed out",
+      case_status_updated: "Updated case status",
+    };
+    return known[action] || action.replace(/[_-]+/g, " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+  };
+
+  const actions = Array.from(new Set(rows.map((row) => String(row.action || "")))).filter(Boolean).sort();
+  const filteredRows = rows.filter((row) => {
+    const query = search.trim().toLowerCase();
+    const matchesSearch = !query || [
+      row.user_email, row.action, actionLabel(String(row.action || "")),
+      row.case_id == null ? "" : String(row.case_id), row.detail,
+    ].some((value) => String(value ?? "").toLowerCase().includes(query));
+    const matchesAction = actionFilter === "all" || row.action === actionFilter;
+    return matchesSearch && matchesAction;
+  });
+
   return (
     <>
       <div className="page-heading">
@@ -41,23 +64,33 @@ export default function Audit() {
       <section className="panel">
         <div className="page-heading">
           <h2>Recent activity</h2>
-          <span className="status-pill">{rows.length} events</span>
+          <span className="status-pill">{filteredRows.length} of {rows.length} events</span>
         </div>
         {loading ? <div className="empty-state">Loading audit events…</div> :
-          rows.length === 0 ? <div className="empty-state">No audit events found yet.</div> :
+          rows.length === 0 ? <div className="empty-state">No audit events found yet.</div> : <>
+          <div className="audit-filters">
+            <label htmlFor="audit-search">Search activity</label>
+            <input id="audit-search" type="search" placeholder="Search analyst, action, case ID, or details" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <label htmlFor="audit-action">Action type</label>
+            <select id="audit-action" value={actionFilter} onChange={(event) => setActionFilter(event.target.value)}>
+              <option value="all">All actions</option>
+              {actions.map((action) => <option key={action} value={action}>{actionLabel(action)}</option>)}
+            </select>
+          </div>
+          {filteredRows.length === 0 ? <div className="empty-state">No events match these filters. <button onClick={() => { setSearch(""); setActionFilter("all"); }}>Clear filters</button></div> :
           <table>
             <thead><tr><th>Time</th><th>Analyst</th><th>Action</th><th>Case</th><th>Details</th></tr></thead>
             <tbody>{rows.map((row) => (
               <tr key={row.id}>
-                <td>{new Date(row.created_at).toLocaleString()}</td>
+                <td>{row.created_at ? new Date(row.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</td>
                 <td>{row.user_email || "—"}</td>
-                <td>{row.action}</td>
-                <td>{row.case_id ? "#" + row.case_id : "—"}</td>
+                <td><span className="status-pill">{actionLabel(String(row.action || "unknown"))}</span></td>
+                <td>{row.case_id ? <Link href={"/cases?id=" + row.case_id}>#{row.case_id}</Link> : "—"}</td>
                 <td>{row.detail || "—"}</td>
               </tr>
             ))}</tbody>
-          </table>
-        }
+          </table>}
+          </>}
       </section>
     </>
   );
