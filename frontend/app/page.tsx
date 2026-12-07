@@ -14,6 +14,21 @@ type Result = {
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+const sampleMessages = [
+  {
+    label: "Fake KYC alert",
+    text: "URGENT: Your bank account will be blocked today. Complete KYC immediately at http://example.com/verify to avoid suspension.",
+  },
+  {
+    label: "Prize scam",
+    text: "Congratulations! You have won a cash reward. Pay a small processing fee now to claim your prize.",
+  },
+  {
+    label: "Suspicious UPI request",
+    text: "Your refund is pending. Approve the collect request in your UPI app and enter your PIN to receive the money.",
+  },
+];
+
 export default function Analyzer() {
   const [text, setText] = useState("");
   const [result, setResult] = useState<Result | null>(null);
@@ -64,9 +79,20 @@ export default function Analyzer() {
       <section className="panel">
         <h2>Analyze suspicious content</h2>
         <p>Paste a message or URL. Submitted reports are saved for analyst investigation.</p>
+        <div className="sample-messages" aria-label="Sample messages">
+          <span className="muted">Try a sample:</span>
+          {sampleMessages.map((sample) => (
+            <button key={sample.label} type="button" className="sample-message-button" onClick={() => { setText(sample.text); setResult(null); setError(""); }}>
+              {sample.label}
+            </button>
+          ))}
+        </div>
         <textarea rows={8} value={text} onChange={(event) => setText(event.target.value)} placeholder="Paste suspicious message or link here…" style={{ width: "100%", resize: "vertical" }} />
         <p className="muted">Phone numbers and long account numbers are masked before saving. Never paste passwords or OTPs.</p>
-        <button disabled={busy || !text.trim()} onClick={analyze}>{busy ? "Analyzing…" : "Analyze content →"}</button>
+        <div className="analyzer-actions">
+          <button disabled={busy || !text.trim()} onClick={analyze}>{busy ? "Analyzing…" : "Analyze content →"}</button>
+          <button type="button" className="secondary-button" disabled={busy || !text} onClick={() => { setText(""); setResult(null); setError(""); }}>Clear input</button>
+        </div>
         {error && <p className="error-text" role="alert">{error}</p>}
       </section>
       {result && (
