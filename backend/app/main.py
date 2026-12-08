@@ -6,10 +6,11 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import joblib
+import redis
 import scipy.sparse as sp
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, text
 
 from app.auth import router as auth_router, require_analyst, log_action
@@ -28,6 +29,7 @@ app.add_middleware(
 engine = create_engine(os.environ["DATABASE_URL"])
 app.include_router(auth_router)
 app.include_router(metrics_router)
+redis_client = redis.Redis.from_url(os.environ["REDIS_URL"], decode_responses=True)
 
 MODELS = Path(__file__).parent / "models"
 vec, clf = joblib.load(MODELS / "combined.joblib")
@@ -147,11 +149,29 @@ class StatusUpdate(BaseModel):
     status: str
 
 
+class TransactionInput(BaseModel):
+    user_id: int = Field(gt=0)
+    amount: float = Field(gt=0, le=100000000)
+    payee: str = Field(min_length=2, max_length=120)
+
+
 @app.get("/health")
 def health():
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
     return {"status": "ok", "database": "connected"}
+
+
+@app.post("/transactions/submit")
+def submit_transaction(req: TransactionInput, user=Depends(require_analyst)):
+    now = time.time()
+    event = {"user": req.user_id, "ts": now, "payee": req.payee.strip(), "amount": req.amount, "sent_at": now}
+    try:
+        message_id = redis_client.xadd("transactions", event)
+    except redis.RedisError:
+        raise HTTPException(503, "Transaction scoring queue is unavailable")
+    log_action(user["email"], "transaction_submitted", detail=f"Transaction event {message_id}")
+    return {"queued": True, "message_id": message_id, "message": "Transaction submitted for risk scoring"}
 
 
 @app.post("/analyze")
