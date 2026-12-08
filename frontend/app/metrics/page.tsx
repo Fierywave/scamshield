@@ -54,11 +54,12 @@ export default function Metrics() {
           <div className="stats-grid">
             {[
               ["Scored", data.transactions.total, "Total simulated transactions evaluated by the risk engine."],
+              ["Labelled", String(data.transactions.labelled) + " / " + String(data.transactions.total), "Only labelled simulation events are used to calculate precision, recall and false-positive rate."],
               ["Flagged", data.transactions.flagged, "Transactions marked as risky by the model or rules."],
               ["Precision", pct(data.transactions.precision), "Of all flagged transactions, the share that were actually fraud."],
               ["Recall", pct(data.transactions.recall), "Of all actual fraud events, the share the system detected."],
               ["False-positive rate", pct(data.transactions.false_positive_rate), "Of legitimate transactions, the share incorrectly flagged."],
-              ["p99 latency", data.transactions.p99_ms == null ? "n/a" : Number(data.transactions.p99_ms).toFixed(1) + " ms", "99% of scoring requests completed within this time."],
+              ["p99 latency", data.transactions.p99_ms == null ? "n/a" : Number(data.transactions.p99_ms).toFixed(1) + " ms", "99% of measured transaction events had a scoring latency at or below this value."],
             ].map(([label, value, help]) => (
               <div className="card" key={String(label)}>
                 <div className="stat-label">{label}</div>
