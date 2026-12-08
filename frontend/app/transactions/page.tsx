@@ -8,11 +8,10 @@ type Transaction = {
   id: number;
   user_id: string | number;
   amount: number | string;
-  pattern: string | null;
-  is_fraud: boolean | number;
   ml_prob: number | string | null;
   rule_hit: boolean | number;
   reasons: string | string[] | null;
+  scored_at: string;
 };
 
 function getRisk(row: Transaction) {
@@ -97,7 +96,7 @@ export default function Transactions() {
           rows.length === 0 ? <div className="empty-state">No flagged transactions found.</div> :
           <div className="transaction-table-wrap">
             <table className="transaction-table">
-              <thead><tr><th>Risk</th><th>User</th><th>Amount</th><th>Pattern</th><th>ML probability</th><th>Rule hit</th><th>Why flagged</th><th>Fraud label</th></tr></thead>
+              <thead><tr><th>Risk</th><th>User</th><th>Amount</th><th>ML probability</th><th>Rule hit</th><th>Why flagged</th><th>Scored at</th></tr></thead>
               <tbody>{rows.map((row) => {
                 const risk = getRisk(row);
                 const probability = Number(row.ml_prob ?? 0);
@@ -107,7 +106,6 @@ export default function Transactions() {
                     <td><span className={"risk-badge " + risk.className}>{risk.label}</span></td>
                     <td>{row.user_id ?? "—"}</td>
                     <td>₹{Number(row.amount ?? 0).toLocaleString("en-IN")}</td>
-                    <td>{row.pattern || "—"}</td>
                     <td>
                       <div className="probability-cell">
                         <strong>{Number.isFinite(probability) ? (probability * 100).toFixed(1) + "%" : "—"}</strong>
@@ -116,7 +114,7 @@ export default function Transactions() {
                     </td>
                     <td><span className={Boolean(row.rule_hit) ? "signal-yes" : "signal-no"}>{Boolean(row.rule_hit) ? "Triggered" : "No"}</span></td>
                     <td><div className="transaction-reasons">{reasons.length ? <ul>{reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul> : "No reason details supplied"}</div></td>
-                    <td><span className={Boolean(row.is_fraud) ? "fraud-label fraud-yes" : "fraud-label fraud-no"}>{Boolean(row.is_fraud) ? "Fraud" : "Not fraud"}</span></td>
+                    <td>{row.scored_at ? new Date(row.scored_at).toLocaleString("en-IN") : "—"}</td>
                   </tr>
                 );
               })}</tbody>
