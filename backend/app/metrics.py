@@ -16,17 +16,18 @@ def metrics(user=Depends(require_analyst)):
         t = c.execute(text(
             "SELECT count(*) AS total, "
             "coalesce(sum(flagged), 0) AS flagged, "
-            "coalesce(sum(is_fraud), 0) AS fraud, "
-            "coalesce(sum(CASE WHEN flagged = 1 AND is_fraud = 1 THEN 1 ELSE 0 END), 0) AS tp, "
-            "coalesce(sum(CASE WHEN flagged = 1 AND is_fraud = 0 THEN 1 ELSE 0 END), 0) AS fp, "
-            "coalesce(sum(CASE WHEN flagged = 0 AND is_fraud = 1 THEN 1 ELSE 0 END), 0) AS fn, "
+            "count(*) FILTER (WHERE is_fraud IS NOT NULL) AS labelled, "
+            "count(*) FILTER (WHERE is_fraud = 1) AS fraud, "
+            "count(*) FILTER (WHERE flagged = 1 AND is_fraud = 1) AS tp, "
+            "count(*) FILTER (WHERE flagged = 1 AND is_fraud = 0) AS fp, "
+            "count(*) FILTER (WHERE flagged = 0 AND is_fraud = 1) AS fn, "
             "percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms) AS p50_ms, "
             "percentile_cont(0.99) WITHIN GROUP (ORDER BY latency_ms) AS p99_ms "
             "FROM txn_scores"
         )).mappings().first()
         patterns = c.execute(text(
             "SELECT pattern, count(*) AS fraud, "
-            "sum(CASE WHEN flagged = 1 THEN 1 ELSE 0 END) AS caught "
+            "count(*) FILTER (WHERE flagged = 1) AS caught "
             "FROM txn_scores WHERE is_fraud = 1 GROUP BY pattern ORDER BY pattern"
         )).mappings().all()
         verdicts = c.execute(text(
@@ -36,12 +37,13 @@ def metrics(user=Depends(require_analyst)):
             "SELECT status, count(*) AS n FROM cases GROUP BY status"
         )).mappings().all()
 
-    total, tp, fp, fn = int(t["total"]), int(t["tp"]), int(t["fp"]), int(t["fn"])
-    negatives = total - int(t["fraud"])
+    tp, fp, fn = int(t["tp"]), int(t["fp"]), int(t["fn"])
+    negatives = int(t["labelled"]) - int(t["fraud"])
     return {
         "transactions": {
-            "total": total,
+            "total": int(t["total"]),
             "flagged": int(t["flagged"]),
+            "labelled": int(t["labelled"]),
             "fraud": int(t["fraud"]),
             "tp": tp, "fp": fp, "fn": fn,
             "precision": ratio(tp, tp + fp),
@@ -64,7 +66,7 @@ def metrics(user=Depends(require_analyst)):
 def flagged_transactions(user=Depends(require_analyst)):
     with engine.connect() as c:
         rows = c.execute(text(
-            "SELECT id, user_id, amount, pattern, is_fraud, ml_prob, rule_hit, reasons "
+            "SELECT id, user_id, amount, ml_prob, rule_hit, reasons, scored_at "
             "FROM txn_scores WHERE flagged = 1 ORDER BY id DESC LIMIT 50"
         )).mappings().all()
     return [dict(r) for r in rows]
