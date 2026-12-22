@@ -64,6 +64,8 @@ class LoginRequest(BaseModel):
 @router.post("/auth/login")
 def login(req: LoginRequest):
     email = req.email.strip().lower()
+    failure = None
+    role = None
 
     with engine.begin() as c:
         row = c.execute(
@@ -73,57 +75,59 @@ def login(req: LoginRequest):
         ).first()
 
         if not row:
-            log_action(email, "login_failed")
-            raise HTTPException(401, {
+            failure = (401, {
                 "message": "Invalid email or password",
                 "remaining_attempts": MAX_LOGIN_ATTEMPTS,
             })
+        else:
+            password_hash, role, failed_attempts, locked_until = row
+            now = datetime.now(timezone.utc)
 
-        password_hash, role, failed_attempts, locked_until = row
-        now = datetime.now(timezone.utc)
-
-        if locked_until and locked_until > now:
-            retry_after = max(1, int((locked_until - now).total_seconds()))
-            raise HTTPException(429, {
-                "message": "Too many failed attempts. Try again when the timer ends.",
-                "retry_after_seconds": retry_after,
-            })
-
-        if locked_until and locked_until <= now:
-            failed_attempts = 0
-            c.execute(
-                text("UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE email = :e"),
-                {"e": email},
-            )
-
-        ok = bcrypt.checkpw(req.password.encode(), password_hash.encode())
-        if not ok:
-            failed_attempts += 1
-            if failed_attempts >= MAX_LOGIN_ATTEMPTS:
-                c.execute(
-                    text("UPDATE users SET failed_login_attempts = :n, locked_until = now() + interval '3 minutes' WHERE email = :e"),
-                    {"n": MAX_LOGIN_ATTEMPTS, "e": email},
-                )
-                log_action(email, "login_locked", detail="5 consecutive failed attempts")
-                raise HTTPException(429, {
-                    "message": "Too many failed attempts. Login is locked for 3 minutes.",
-                    "retry_after_seconds": LOGIN_LOCK_SECONDS,
+            if locked_until and locked_until > now:
+                retry_after = max(1, int((locked_until - now).total_seconds()))
+                failure = (429, {
+                    "message": "Too many failed attempts. Try again when the timer ends.",
+                    "retry_after_seconds": retry_after,
                 })
+            else:
+                if locked_until and locked_until <= now:
+                    failed_attempts = 0
+                    c.execute(
+                        text("UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE email = :e"),
+                        {"e": email},
+                    )
 
-            c.execute(
-                text("UPDATE users SET failed_login_attempts = :n WHERE email = :e"),
-                {"n": failed_attempts, "e": email},
-            )
-            log_action(email, "login_failed")
-            raise HTTPException(401, {
-                "message": "Invalid email or password",
-                "remaining_attempts": MAX_LOGIN_ATTEMPTS - failed_attempts,
-            })
+                ok = bcrypt.checkpw(req.password.encode(), password_hash.encode())
+                if not ok:
+                    failed_attempts += 1
+                    if failed_attempts >= MAX_LOGIN_ATTEMPTS:
+                        c.execute(
+                            text("UPDATE users SET failed_login_attempts = :n, locked_until = now() + interval '3 minutes' WHERE email = :e"),
+                            {"n": MAX_LOGIN_ATTEMPTS, "e": email},
+                        )
+                        failure = (429, {
+                            "message": "Too many failed attempts. Login is locked for 3 minutes.",
+                            "retry_after_seconds": LOGIN_LOCK_SECONDS,
+                        })
+                    else:
+                        c.execute(
+                            text("UPDATE users SET failed_login_attempts = :n WHERE email = :e"),
+                            {"n": failed_attempts, "e": email},
+                        )
+                        failure = (401, {
+                            "message": "Invalid email or password",
+                            "remaining_attempts": MAX_LOGIN_ATTEMPTS - failed_attempts,
+                        })
+                else:
+                    c.execute(
+                        text("UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE email = :e"),
+                        {"e": email},
+                    )
 
-        c.execute(
-            text("UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE email = :e"),
-            {"e": email},
-        )
+    if failure:
+        status, detail = failure
+        log_action(email, "login_locked" if status == 429 else "login_failed")
+        raise HTTPException(status_code=status, detail=detail)
 
     token = jwt.encode(
         {"sub": email, "role": role, "exp": int(time.time()) + 8 * 3600},
