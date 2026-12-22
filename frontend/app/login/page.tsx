@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -12,10 +12,6 @@ export default function Login() {
   const [emailReady, setEmailReady] = useState(false);
   const [passwordReady, setPasswordReady] = useState(false);
   const router = useRouter();
-
-  useEffect(() => {
-    if (localStorage.getItem("token")) router.replace("/dashboard");
-  }, [router]);
 
   async function login() {
     if (loading || !email.trim() || !password) return;
