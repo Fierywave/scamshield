@@ -74,6 +74,12 @@ def login(req: LoginRequest):
     return {"token": token, "role": row[1]}
 
 
+@router.get("/auth/me")
+def current_user(user=Depends(require_analyst)):
+    """Validate the bearer token and return the authenticated analyst."""
+    return user
+
+
 @router.get("/audit")
 def audit(user=Depends(require_analyst)):
     with engine.connect() as c:
