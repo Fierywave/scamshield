@@ -9,6 +9,8 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [emailReady, setEmailReady] = useState(false);
+  const [passwordReady, setPasswordReady] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -53,9 +55,9 @@ export default function Login() {
         <h1>Welcome back.</h1>
         <p>Sign in to your ScamShield threat intelligence workspace.</p>
         <label htmlFor="analyst-email">Email address</label>
-        <input id="analyst-email" type="email" autoComplete="username" placeholder="analyst@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <input id="analyst-email" type="email" autoComplete="username" readOnly={!emailReady} onFocus={(event) => { event.currentTarget.removeAttribute("readonly"); setEmailReady(true); }} placeholder="analyst@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
         <label htmlFor="analyst-password">Password</label>
-        <input id="analyst-password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => event.key === "Enter" && login()} />
+        <input id="analyst-password" type="password" autoComplete="current-password" readOnly={!passwordReady} onFocus={(event) => { event.currentTarget.removeAttribute("readonly"); setPasswordReady(true); }} placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => event.key === "Enter" && login()} />
         {error && <p className="error-text" role="alert">{error}</p>}
         <button onClick={login} disabled={loading || !email.trim() || !password}>{loading ? "Signing in…" : "Sign in securely →"}</button>
         <p style={{ fontSize: 12, marginTop: 22 }}>Protected workspace · Authorized analysts only</p>
