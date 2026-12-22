@@ -1,5 +1,6 @@
 import os
 import time
+from datetime import datetime, timezone
 
 import bcrypt
 import jwt
@@ -13,6 +14,9 @@ engine = create_engine(os.environ["DATABASE_URL"])
 router = APIRouter()
 bearer = HTTPBearer(auto_error=False)
 
+MAX_LOGIN_ATTEMPTS = 5
+LOGIN_LOCK_SECONDS = 180
+
 with engine.begin() as _c:
     _c.execute(text("""CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -20,6 +24,8 @@ with engine.begin() as _c:
         password_hash TEXT NOT NULL,
         role TEXT NOT NULL DEFAULT 'analyst',
         created_at TIMESTAMPTZ DEFAULT now())"""))
+    _c.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER NOT NULL DEFAULT 0"))
+    _c.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ"))
     _c.execute(text("""CREATE TABLE IF NOT EXISTS audit_log (
         id SERIAL PRIMARY KEY,
         user_email TEXT,
@@ -58,20 +64,73 @@ class LoginRequest(BaseModel):
 @router.post("/auth/login")
 def login(req: LoginRequest):
     email = req.email.strip().lower()
-    with engine.connect() as c:
+
+    with engine.begin() as c:
         row = c.execute(
-            text("SELECT password_hash, role FROM users WHERE email = :e"), {"e": email}
+            text("SELECT password_hash, role, failed_login_attempts, locked_until "
+                 "FROM users WHERE email = :e FOR UPDATE"),
+            {"e": email},
         ).first()
-    ok = bool(row) and bcrypt.checkpw(req.password.encode(), row[0].encode())
-    if not ok:
-        log_action(email, "login_failed")
-        raise HTTPException(401, "Wrong email or password")
+
+        if not row:
+            log_action(email, "login_failed")
+            raise HTTPException(401, {
+                "message": "Invalid email or password",
+                "remaining_attempts": MAX_LOGIN_ATTEMPTS,
+            })
+
+        password_hash, role, failed_attempts, locked_until = row
+        now = datetime.now(timezone.utc)
+
+        if locked_until and locked_until > now:
+            retry_after = max(1, int((locked_until - now).total_seconds()))
+            raise HTTPException(429, {
+                "message": "Too many failed attempts. Try again when the timer ends.",
+                "retry_after_seconds": retry_after,
+            })
+
+        if locked_until and locked_until <= now:
+            failed_attempts = 0
+            c.execute(
+                text("UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE email = :e"),
+                {"e": email},
+            )
+
+        ok = bcrypt.checkpw(req.password.encode(), password_hash.encode())
+        if not ok:
+            failed_attempts += 1
+            if failed_attempts >= MAX_LOGIN_ATTEMPTS:
+                c.execute(
+                    text("UPDATE users SET failed_login_attempts = :n, locked_until = now() + interval '3 minutes' WHERE email = :e"),
+                    {"n": MAX_LOGIN_ATTEMPTS, "e": email},
+                )
+                log_action(email, "login_locked", detail="5 consecutive failed attempts")
+                raise HTTPException(429, {
+                    "message": "Too many failed attempts. Login is locked for 3 minutes.",
+                    "retry_after_seconds": LOGIN_LOCK_SECONDS,
+                })
+
+            c.execute(
+                text("UPDATE users SET failed_login_attempts = :n WHERE email = :e"),
+                {"n": failed_attempts, "e": email},
+            )
+            log_action(email, "login_failed")
+            raise HTTPException(401, {
+                "message": "Invalid email or password",
+                "remaining_attempts": MAX_LOGIN_ATTEMPTS - failed_attempts,
+            })
+
+        c.execute(
+            text("UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE email = :e"),
+            {"e": email},
+        )
+
     token = jwt.encode(
-        {"sub": email, "role": row[1], "exp": int(time.time()) + 8 * 3600},
+        {"sub": email, "role": role, "exp": int(time.time()) + 8 * 3600},
         SECRET, algorithm="HS256",
     )
     log_action(email, "login")
-    return {"token": token, "role": row[1]}
+    return {"token": token, "role": role}
 
 
 @router.get("/auth/me")
