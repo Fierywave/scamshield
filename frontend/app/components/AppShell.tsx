@@ -3,6 +3,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
 const links = [
   { href: "/dashboard", label: "Overview", icon: "◫" },
   { href: "/", label: "Analyzer", icon: "⌕" },
@@ -11,7 +13,6 @@ const links = [
   { href: "/metrics", label: "Metrics", icon: "▥" },
   { href: "/audit", label: "Audit log", icon: "◷" },
 ];
-
 
 function localStorageRoleLabel() {
   if (typeof window === "undefined") return "Analyst";
@@ -30,17 +31,49 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (isLogin) {
-      if (token) router.replace("/dashboard");
-      else setReady(true);
-      return;
+    let active = true;
+
+    async function validateSession() {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        localStorage.removeItem("role");
+        if (!isLogin) router.replace("/login");
+        else if (active) setReady(true);
+        return;
+      }
+
+      try {
+        const response = await fetch(API + "/auth/me", {
+          method: "GET",
+          headers: { Authorization: "Bearer " + token },
+          cache: "no-store",
+        });
+
+        if (!response.ok) throw new Error("Session is no longer valid");
+        const user = await response.json();
+        if (!active) return;
+
+        if (user.role === "analyst" || user.role === "admin") {
+          localStorage.setItem("role", user.role);
+        } else {
+          throw new Error("Invalid account role");
+        }
+
+        if (isLogin) router.replace("/dashboard");
+        else setReady(true);
+      } catch {
+        if (!active) return;
+        localStorage.removeItem("token");
+        localStorage.removeItem("role");
+        if (!isLogin) router.replace("/login");
+        else setReady(true);
+      }
     }
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
-    setReady(true);
+
+    setReady(false);
+    void validateSession();
+
+    return () => { active = false; };
   }, [isLogin, pathname, router]);
 
   function logout() {
@@ -52,7 +85,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { setMobileNavOpen(false); }, [pathname]);
 
-  if (isLogin) return <>{children}</>;
+  if (isLogin) {
+    if (!ready) return <div className="login-wrap"><div className="login-card">Checking your secure session…</div></div>;
+    return <>{children}</>;
+  }
   if (!ready) {
     return <div className="login-wrap"><div className="login-card">Checking your secure session…</div></div>;
   }
