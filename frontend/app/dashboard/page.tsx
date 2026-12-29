@@ -17,11 +17,6 @@ async function get(path: string) {
   return response.json();
 }
 
-function percentage(value: unknown) {
-  const number = Number(value);
-  return value == null || !Number.isFinite(number) ? "n/a" : (number * 100).toFixed(1) + "%";
-}
-
 export default function Dashboard() {
   const [metrics, setMetrics] = useState<any>(null);
   const [cases, setCases] = useState<any[]>([]);
@@ -70,13 +65,13 @@ export default function Dashboard() {
       </div>
       <div className="dashboard-insight-grid">
         <section className="panel dashboard-model-panel">
-          <div className="metric-section-heading"><div><h2>Model performance</h2><p className="muted">Current evaluation metrics from simulated transaction events</p></div><Link href="/metrics">Full metrics →</Link></div>
+          <div className="metric-section-heading"><div><h2>Transaction overview</h2><p className="muted">Activity from simulated transaction events</p></div><Link href="/metrics">Full metrics →</Link></div>
           <div className="dashboard-model-metrics">
-            <div><span>Precision</span><strong>{loading ? "…" : percentage(metrics?.transactions?.precision)}</strong></div>
-            <div><span>Recall</span><strong>{loading ? "…" : percentage(metrics?.transactions?.recall)}</strong></div>
+            <div><span>Transactions scored</span><strong>{loading ? "…" : metrics?.transactions?.total ?? "—"}</strong></div>
+            <div><span>Flagged transactions</span><strong>{loading ? "…" : metrics?.transactions?.flagged ?? "—"}</strong></div>
             <div><span>Reports analyzed</span><strong>{loading ? "…" : reports}</strong></div>
           </div>
-          <p className="dashboard-data-note">These figures describe the project's simulated and labeled data, not live banking activity or real-world fraud detection performance.</p>
+          <p className="dashboard-data-note">Transaction figures are based on simulated stream events, not live banking activity.</p>
         </section>
         <section className="panel dashboard-status-panel">
           <div className="metric-section-heading"><div><h2>Case status</h2><p className="muted">Current investigation workload</p></div><Link href="/cases">Open cases →</Link></div>
