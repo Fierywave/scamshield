@@ -18,9 +18,7 @@ def metrics(user=Depends(require_analyst)):
             "coalesce(sum(flagged), 0) AS flagged, "
             "count(*) FILTER (WHERE is_fraud IS NOT NULL) AS labelled, "
             "count(*) FILTER (WHERE is_fraud = 1) AS fraud, "
-            "count(*) FILTER (WHERE flagged = 1 AND is_fraud = 1) AS tp, "
             "count(*) FILTER (WHERE flagged = 1 AND is_fraud = 0) AS fp, "
-            "count(*) FILTER (WHERE flagged = 0 AND is_fraud = 1) AS fn, "
             "percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms) AS p50_ms, "
             "percentile_cont(0.99) WITHIN GROUP (ORDER BY latency_ms) AS p99_ms "
             "FROM txn_scores"
@@ -37,7 +35,7 @@ def metrics(user=Depends(require_analyst)):
             "SELECT status, count(*) AS n FROM cases GROUP BY status"
         )).mappings().all()
 
-    tp, fp, fn = int(t["tp"]), int(t["fp"]), int(t["fn"])
+    fp = int(t["fp"])
     negatives = int(t["labelled"]) - int(t["fraud"])
     return {
         "transactions": {
@@ -45,16 +43,14 @@ def metrics(user=Depends(require_analyst)):
             "flagged": int(t["flagged"]),
             "labelled": int(t["labelled"]),
             "fraud": int(t["fraud"]),
-            "tp": tp, "fp": fp, "fn": fn,
-            "precision": ratio(tp, tp + fp),
-            "recall": ratio(tp, tp + fn),
+            "fp": fp,
             "false_positive_rate": ratio(fp, negatives),
             "p50_ms": t["p50_ms"],
             "p99_ms": t["p99_ms"],
         },
         "by_pattern": [
             {"pattern": p["pattern"], "fraud": int(p["fraud"]),
-             "caught": int(p["caught"]), "recall": ratio(int(p["caught"]), int(p["fraud"]))}
+             "caught": int(p["caught"])}
             for p in patterns
         ],
         "reports": {v["verdict"]: int(v["n"]) for v in verdicts},
