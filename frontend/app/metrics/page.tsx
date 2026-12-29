@@ -54,10 +54,8 @@ export default function Metrics() {
           <div className="stats-grid">
             {[
               ["Scored", data.transactions.total, "Total simulated transactions evaluated by the risk engine."],
-              ["Labelled", String(data.transactions.labelled) + " / " + String(data.transactions.total), "Only labelled simulation events are used to calculate precision, recall and false-positive rate."],
+              ["Labelled", String(data.transactions.labelled) + " / " + String(data.transactions.total), "Number of simulated transactions with a verified outcome label."],
               ["Flagged", data.transactions.flagged, "Transactions marked as risky by the model or rules."],
-              ["Precision", pct(data.transactions.precision), "Of all flagged transactions, the share that were actually fraud."],
-              ["Recall", pct(data.transactions.recall), "Of all actual fraud events, the share the system detected."],
               ["False-positive rate", pct(data.transactions.false_positive_rate), "Of legitimate transactions, the share incorrectly flagged."],
               ["p99 latency", data.transactions.p99_ms == null ? "n/a" : Number(data.transactions.p99_ms).toFixed(1) + " ms", "99% of measured transaction events had a scoring latency at or below this value."],
             ].map(([label, value, help]) => (
@@ -68,25 +66,9 @@ export default function Metrics() {
               </div>
             ))}
           </div>
-          <section className="panel metric-performance">
-            <div className="metric-section-heading"><div><h2>Detection quality</h2><p className="muted">A visual comparison of the key classification rates.</p></div></div>
-            {[
-              { label: "Precision", value: data.transactions.precision, detail: "How many flagged transactions were actually fraud." },
-              { label: "Recall", value: data.transactions.recall, detail: "How much of the actual fraud was detected." },
-              { label: "False-positive rate", value: data.transactions.false_positive_rate, detail: "How often legitimate transactions were incorrectly flagged." },
-            ].map((metric) => (
-              <div className="metric-bar-row" key={metric.label}>
-                <div className="metric-bar-copy"><strong>{metric.label}</strong><span>{pct(metric.value)}</span></div>
-                <div className="metric-bar-track"><div className={"metric-bar-fill " + (metric.label === "False-positive rate" ? "metric-bar-warning" : "")} style={{ width: barWidth(metric.value) }} /></div>
-                <p>{metric.detail}</p>
-              </div>
-            ))}
-          </section>
           <section className="panel metric-guide">
             <h2>How to interpret the metrics</h2>
             <div className="metric-guide-grid">
-              <div><strong>Precision</strong><p>Higher precision means fewer legitimate transactions are incorrectly flagged among the alerts.</p></div>
-              <div><strong>Recall</strong><p>Higher recall means fewer actual fraud events are missed.</p></div>
               <div><strong>False-positive rate</strong><p>Lower is better. It measures how often legitimate transactions are incorrectly flagged.</p></div>
               <div><strong>p99 latency</strong><p>The 99th-percentile response time: 99 out of 100 scoring requests were no slower than this value.</p></div>
             </div>
@@ -98,14 +80,14 @@ export default function Metrics() {
               <div className="pattern-chart">
                 {patterns.map((pattern: any) => (
                   <div className="pattern-row" key={pattern.pattern}>
-                    <div className="pattern-row-heading"><strong>{String(pattern.pattern).replaceAll("_", " ")}</strong><span>{pattern.caught} / {pattern.fraud} caught · {pct(pattern.recall)} recall</span></div>
-                    <div className="pattern-bar-track"><div className="pattern-bar-fill" style={{ width: Math.max(0, Math.min(100, (Number(pattern.fraud) / maxFraud) * 100)) + "%" }}><span className="pattern-caught-fill" style={{ width: barWidth(pattern.recall) }} /></div></div>
+                    <div className="pattern-row-heading"><strong>{String(pattern.pattern).replaceAll("_", " ")}</strong><span>{pattern.caught} flagged / {pattern.fraud} labelled fraud events</span></div>
+                    <div className="pattern-bar-track"><div className="pattern-bar-fill" style={{ width: Math.max(0, Math.min(100, (Number(pattern.fraud) / maxFraud) * 100)) + "%" }}><span className="pattern-caught-fill" style={{ width: pattern.fraud ? Math.max(0, Math.min(100, (Number(pattern.caught) / Number(pattern.fraud)) * 100)) + "%" : "0%" }} /></div></div>
                   </div>
                 ))}
                 <p className="metric-chart-note">Full bar length represents fraud-event volume relative to the largest pattern; the brighter segment represents the events caught.</p>
               </div>
             }
-            {patterns.length > 0 && <div className="transaction-table-wrap"><table><thead><tr><th>Pattern</th><th>Fraud events</th><th>Caught</th><th>Recall</th></tr></thead><tbody>{patterns.map((pattern: any) => <tr key={pattern.pattern}><td>{pattern.pattern}</td><td>{pattern.fraud}</td><td>{pattern.caught}</td><td>{pct(pattern.recall)}</td></tr>)}</tbody></table></div>}
+            {patterns.length > 0 && <div className="transaction-table-wrap"><table><thead><tr><th>Pattern</th><th>Fraud events</th><th>Caught</th></tr></thead><tbody>{patterns.map((pattern: any) => <tr key={pattern.pattern}><td>{pattern.pattern}</td><td>{pattern.fraud}</td><td>{pattern.caught}</td></tr>)}</tbody></table></div>}
           </section>
           <div className="metric-outcome-grid">
             <section className="panel">
