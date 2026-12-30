@@ -246,8 +246,7 @@ def create_report(req: AnalyzeRequest):
 def list_cases(user=Depends(require_analyst)):
     with engine.connect() as conn:
         rows = conn.execute(text(
-            "SELECT c.id, c.status, c.created_at, count(r.id) AS reports, "
-            "max(r.score) AS max_score FROM cases c "
+            "SELECT c.id, c.status, c.created_at, count(r.id) AS reports FROM cases c "
             "JOIN reports r ON r.case_id = c.id "
             "GROUP BY c.id ORDER BY count(r.id) DESC, c.id DESC LIMIT 100"
         )).mappings().all()
