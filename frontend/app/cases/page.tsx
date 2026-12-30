@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-type CaseRow = { id: number; status: string; reports: number; max_score: number | null; created_at?: string };
+type CaseRow = { id: number; status: string; reports: number; created_at?: string };
 type CaseDetail = {
   id: number;
   status: string;
@@ -156,7 +156,6 @@ export default function Cases() {
             rows.length === 0 ? <div className="empty-state">No cases yet. <Link href="/">Analyze a message or URL</Link> to create a report.</div> :
             filteredRows.length === 0 ? <div className="empty-state">No cases match your search and status filter. <button onClick={() => { setSearch(""); setStatusFilter("all"); }}>Clear filters</button></div> :
             filteredRows.map((row) => {
-              const score = Number(row.max_score);
               return (
                 <button
                   key={row.id}
@@ -166,7 +165,7 @@ export default function Cases() {
                   aria-pressed={detail?.id === row.id}
                 >
                   <div className="case-item-heading"><strong>Case #{row.id}</strong><span className={"case-status-tag " + statusClass(row.status)}>{row.status.replaceAll("_", " ")}</span></div>
-                  <p>{row.reports} linked report(s) · {Number.isFinite(score) ? "Risk " + Math.round(score * 100) + "/100" : "Risk unavailable"}</p>
+                  <p>{row.reports} linked report(s)</p>
                   <span className="case-item-date">{formatDate(row.created_at)}</span>
                 </button>
               );
@@ -202,7 +201,7 @@ export default function Cases() {
                 <h3>Linked reports <span className="case-list-count">{detail.reports.length}</span></h3>
                 {detail.reports.map((report) => (
                   <div className="report-card case-report-card" key={report.id}>
-                    <div className="case-report-heading"><strong>Report #{report.id}</strong><span className={"case-verdict-tag " + (report.verdict === "scam" ? "case-verdict-scam" : report.verdict === "suspicious" ? "case-verdict-suspicious" : "case-verdict-safe")}>{report.verdict}</span><span className="case-report-score">Risk {Math.round(Number(report.score) * 100)}/100</span></div>
+                    <div className="case-report-heading"><strong>Report #{report.id}</strong><span className={"case-verdict-tag " + (report.verdict === "scam" ? "case-verdict-scam" : report.verdict === "suspicious" ? "case-verdict-suspicious" : "case-verdict-safe")}>{report.verdict}</span></div>
                     <p className="case-report-date">{formatDate(report.created_at)}</p>
                     <p className="case-report-text">{report.text}</p>
                     {report.reasons?.length > 0 && <ul>{report.reasons.map((reason, index) => <li key={report.id + "-" + index}>{reason}</li>)}</ul>}
