@@ -93,16 +93,14 @@ export default function Dashboard() {
           {loading ? <div className="empty-state">Loading cases…</div> :
             cases.length === 0 ? <div className="empty-state">No cases recorded yet. <Link href="/">Analyze content</Link> to create a report.</div> : (
               <div className="transaction-table-wrap"><table>
-                <thead><tr><th>Case</th><th>Reports</th><th>Max score</th><th>Status</th></tr></thead>
-                <tbody>{cases.slice(0, 6).map((item) => {
-                  const score = Number(item.max_score);
-                  return <tr key={item.id}>
+                <thead><tr><th>Case</th><th>Reports</th><th>Status</th></tr></thead>
+                <tbody>{cases.slice(0, 6).map((item) => (
+                  <tr key={item.id}>
                     <td><Link href={"/cases?id=" + item.id} aria-label={"Open case " + item.id}>#{item.id}</Link></td>
                     <td>{item.reports}</td>
-                    <td>{Number.isFinite(score) ? Math.round(score * 100) + "/100" : "—"}</td>
                     <td><span className="status-pill">{String(item.status).replaceAll("_", " ")}</span></td>
-                  </tr>;
-                })}</tbody>
+                  </tr>
+                ))}</tbody>
               </table></div>
             )
           }
