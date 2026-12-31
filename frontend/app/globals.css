@@ -272,3 +272,13 @@
 .transaction-input-form input{width:100%;min-width:0;min-height:44px}
 .transaction-input-form button{min-height:44px}
 @media(max-width:760px){.transaction-input-form{grid-template-columns:1fr}}
+
+
+/* Compact page navigation actions */
+.page-nav-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.page-content .page-nav-link{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:39px;padding:0 13px;border:1px solid #29445e;border-radius:9px;background:#0b1b2d;color:#b9ccdf;font-size:12px;font-weight:600;letter-spacing:.1px;white-space:nowrap;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.page-content .page-nav-link:hover{background:#122b42;border-color:#3b6b83;color:#f2fbff;transform:translateY(-1px)}
+.page-content .page-nav-link span{color:var(--cyan);font-size:15px;line-height:1}
+.page-content .page-nav-link-primary{background:linear-gradient(110deg,#10364a,#123b57);border-color:#23566b;color:#dffbff}
+.page-content .page-nav-link-primary:hover{background:linear-gradient(110deg,#12465a,#16496a);border-color:#2d8a91;color:#fff}
+@media(max-width:650px){.page-nav-actions{justify-content:flex-start;width:100%}.page-content .page-nav-link{flex:1 1 auto}}
