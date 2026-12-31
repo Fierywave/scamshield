@@ -119,9 +119,9 @@ export default function Cases() {
           <h1>Case management</h1>
           <p className="page-subtitle">Review linked reports, inspect evidence, and record analyst decisions.</p>
         </div>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Link href="/dashboard">← Dashboard</Link>
-          <Link href="/">Open analyzer →</Link>
+        <div className="page-nav-actions">
+          <Link className="page-nav-link" href="/dashboard"><span aria-hidden="true">←</span> Dashboard</Link>
+          <Link className="page-nav-link page-nav-link-primary" href="/">Open analyzer <span aria-hidden="true">→</span></Link>
         </div>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
