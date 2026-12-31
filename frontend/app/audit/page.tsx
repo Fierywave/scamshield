@@ -89,7 +89,9 @@ export default function Audit() {
           <h1>Audit log</h1>
           <p className="page-subtitle">Review recent analyst actions and case activity.</p>
         </div>
-        <Link href="/dashboard">← Dashboard</Link>
+        <div className="page-nav-actions">
+          <Link className="page-nav-link" href="/dashboard"><span aria-hidden="true">←</span> Dashboard</Link>
+        </div>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       <section className="panel audit-panel">
