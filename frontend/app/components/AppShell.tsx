@@ -29,6 +29,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isLogin = pathname === "/login";
   const [ready, setReady] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -83,7 +84,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     router.replace("/login");
   }
 
-  useEffect(() => { setMobileNavOpen(false); }, [pathname]);
+  useEffect(() => { setMobileNavOpen(false); setProfileOpen(false); }, [pathname]);
 
   if (isLogin) {
     if (!ready) return <div className="login-wrap"><div className="login-card">Checking your secure session…</div></div>;
@@ -120,7 +121,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <strong>Stay ahead of digital fraud</strong>
             <small>Detect · Analyze · Prevent</small>
           </div>
-          <button className="logout-button" onClick={logout}>↪ <span>Sign out</span></button>
         </div>
       </aside>
       <section className="main-area">
@@ -128,8 +128,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <button className="mobile-menu-button" aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)}>{mobileNavOpen ? "✕" : "☰"}</button>
           <div className="topbar-context"><span className="live-dot" /> Threat intelligence workspace</div>
           <div className="topbar-user">
-            <span className="avatar">{localStorageRoleInitial()}</span><span>{localStorageRoleLabel()}</span>
-            <button className="logout-top" onClick={logout}>Sign out</button>
+            <div className="profile-menu-wrap">
+              <button className="profile-trigger" type="button" aria-expanded={profileOpen} aria-haspopup="menu" aria-controls="profile-menu" onClick={() => setProfileOpen((open) => !open)}>
+                <span className="avatar">{localStorageRoleInitial()}</span>
+                <span className="profile-trigger-label">{localStorageRoleLabel()}</span>
+                <span className={profileOpen ? "profile-chevron profile-chevron-open" : "profile-chevron"} aria-hidden="true">⌄</span>
+              </button>
+              {profileOpen && <div className="profile-dropdown" id="profile-menu" role="menu">
+                <div className="profile-dropdown-heading"><span className="profile-dropdown-avatar">{localStorageRoleInitial()}</span><span><strong>{localStorageRoleLabel()}</strong><small>ScamShield workspace</small></span></div>
+                <div className="profile-dropdown-divider" />
+                <button className="profile-signout" type="button" role="menuitem" onClick={logout}><span aria-hidden="true">↪</span> Sign out</button>
+              </div>}
+            </div>
           </div>
         </header>
         <main className="page-content">{children}</main>
