@@ -143,7 +143,7 @@ export default function Cases() {
           <h2>Cases <span className="case-list-count">{filteredRows.length}</span></h2>
           <div className="case-filters">
             <label className="case-search-label" htmlFor="case-search">Search by case ID</label>
-            <input id="case-search" type="search" placeholder="e.g. 104 or #104" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <input id="case-search" type="search" placeholder="e.g. 1 or #1" value={search} onChange={(event) => setSearch(event.target.value)} />
             <label className="case-search-label" htmlFor="case-status">Filter by status</label>
             <select id="case-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
               <option value="all">All statuses</option>
