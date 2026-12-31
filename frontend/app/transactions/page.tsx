@@ -106,9 +106,9 @@ export default function Transactions() {
           <h1>Transaction monitor</h1>
           <p className="page-subtitle">Submit a sample transaction and review the risk engine's assessment.</p>
         </div>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Link href="/dashboard">← Dashboard</Link>
-          <Link href="/metrics">View metrics →</Link>
+        <div className="page-nav-actions">
+          <Link className="page-nav-link" href="/dashboard"><span aria-hidden="true">←</span> Dashboard</Link>
+          <Link className="page-nav-link page-nav-link-primary" href="/metrics">View metrics <span aria-hidden="true">→</span></Link>
         </div>
       </div>
       <p className="muted">Demo input only. These are simulated transactions, not live bank or UPI transactions.</p>
