@@ -42,9 +42,9 @@ export default function Metrics() {
           <h1>Model metrics</h1>
           <p className="page-subtitle">Monitor transaction scoring quality and report outcomes.</p>
         </div>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Link href="/dashboard">← Dashboard</Link>
-          <Link href="/transactions">Flagged transactions →</Link>
+        <div className="page-nav-actions">
+          <Link className="page-nav-link" href="/dashboard"><span aria-hidden="true">←</span> Dashboard</Link>
+          <Link className="page-nav-link page-nav-link-primary" href="/transactions">Flagged transactions <span aria-hidden="true">→</span></Link>
         </div>
       </div>
       <p className="muted">Transaction metrics are based on simulated stream events, not live bank data.</p>
