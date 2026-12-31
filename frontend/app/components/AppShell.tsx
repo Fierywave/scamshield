@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const links = [
-  { href: "/dashboard", label: "Overview", icon: "◫" },
+  { href: "/dashboard", label: "Dashboard", icon: "◫" },
   { href: "/", label: "Analyzer", icon: "⌕" },
   { href: "/cases", label: "Cases", icon: "▤" },
   { href: "/transactions", label: "Transactions", icon: "⇄" },
