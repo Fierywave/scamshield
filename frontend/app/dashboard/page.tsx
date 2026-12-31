@@ -46,7 +46,7 @@ export default function Dashboard() {
     <>
       <div className="page-heading">
         <div>
-          <div className="nav-label" style={{ margin: "0 0 8px" }}>THREAT INTELLIGENCE / OVERVIEW</div>
+          <div className="nav-label" style={{ margin: "0 0 8px" }}>THREAT INTELLIGENCE / DASHBOARD</div>
           <h1>Welcome back, Analyst</h1>
           <p className="page-subtitle">Monitor threats, review cases, and protect users from digital fraud.</p>
         </div>
